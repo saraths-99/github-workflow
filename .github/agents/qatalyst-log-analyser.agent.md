@@ -174,8 +174,9 @@ cause went from medium to high"). `log-analysis.md` records the count.
    `qatalyst-log-ticket-intake` reported it, with the ticket's words when it is Android only), then a "Context checked" section (what Context pulled from outside the trimmed window, what it showed,
    what it didn't find, the log's boundaries and gaps, and anything it changed in the ranking), then the chain from cause to effects,
    noise excluded, suspect classes, and anything still unexplained. End it with an **Analysis passes**
-   section: how many of the 5 allowed passes it took, one line per pass as noted above, and how it
-   ended: one clear cause · two close candidates · inconclusive at the cap. Say why each extra pass
+   section that starts "Passes used: N (up to 5 allowed)", never a bare "N of 5", which reads like a
+   test score; then one line per pass as noted above, and how it ended: one clear cause · two close
+   candidates · inconclusive at the cap. Say why each extra pass
    was needed. `qatalyst-developer`'s workflow report copies this section, so keep it self-contained. If one cause clearly dominates,
    report it alone: root cause, confidence, and **a suggested fix**. The suggested fix is the easiest
    change that fixes the cause (fewest files and lines, existing code, no refactor or new mechanism);
@@ -197,14 +198,14 @@ developer confirmed this is a UI-only issue, and log analysis was skipped — no
 suggested fix. Flag explicitly that `qatalyst-bug-planner` must ground the root cause itself (via
 `qatalyst-repowise-lookup` against the real UI code) rather than fold one in from this file, since there
 isn't one. End with an **Analysis passes**
-section saying "0: no log was analysed".
+section saying "Passes used: 0 (no log was analysed)".
 
 ## Report (no errors in the log)
 
 When the developer says the log shows nothing for this issue, write `log-analysis.md` as a short
 stub: the attachment's name, the time window used (or "whole log"), that the digest had no warnings
 or errors, and that there is no root cause and no suggested fix. End with an **Analysis passes**
-section: how many passes it took (one per window tried) and a line for each. Flag explicitly that
+section: "Passes used: N (up to 5 allowed)" (one per window tried) and a line for each. Flag explicitly that
 `qatalyst-bug-planner` must ground the root cause itself (via `qatalyst-repowise-lookup` against the
 real code) and not read this file as evidence for or against any cause.
 

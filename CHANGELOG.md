@@ -10,6 +10,15 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.11.1] - 2026-11-30
+
+### Fixed
+- The workflow report's log-analysis line read like a test score ("Analysis passes: 1 of 5"). It now
+  says "Log analysis: cause found in 1 pass (up to 5 allowed)", the Bug analysis section says "Log
+  analysis passes used: N (up to 5 allowed)" and that a pass is one look at the log, not a test, and
+  `qatalyst-log-analyser` writes its "Analysis passes" section as "Passes used: N (up to 5 allowed)".
+  A bare "N of 5" is no longer written.
+
 ## [0.11.0] - 2026-11-30
 
 ### Changed

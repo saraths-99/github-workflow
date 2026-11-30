@@ -99,14 +99,17 @@ the developer can ask for it.
    Generated <UTC time>, against <base_branch>, uncommitted changes included.
 
    ## Summary
-   Analysis passes (N of 5, or n/a), files changed (and in how many repos), symbols changed,
-   dependents found (and how many are in repos other than the one changed), the highest-risk file
-   and why, which changes have no test, and how many related areas could affect the fix.
+   Log analysis, worded as "Log analysis: cause found in N pass(es) (up to 5 allowed)" (or "two
+   close candidates after N passes", "inconclusive after 5 passes", "n/a: not a bug ticket"), files
+   changed (and in how many repos), symbols changed, dependents found (and how many are in repos
+   other than the one changed), the highest-risk file and why, which changes have no test, and how
+   many related areas could affect the fix.
 
    ## Bug analysis
-   Passes: N of 5. One line per pass: what changed and how the confidence moved. How it ended: one
-   clear cause · two close candidates · inconclusive at the cap. (Feature: not a bug ticket. Skipped
-   or no-error log: say which.)
+   Log analysis passes used: N (up to 5 allowed). A pass is one look at the log, not a test. One line
+   per pass: what changed and how the confidence moved. How it ended: one clear cause · two close
+   candidates · inconclusive at the cap. (Feature: not a bug ticket. Skipped or no-error log: say
+   which.)
 
    ## Related areas that could affect the fix
    | Area | Why it could matter | Evidence | Check or ask |
@@ -155,6 +158,8 @@ the developer can ask for it.
    Anything the lookups could not reach.
    ```
    For "Workflow checks", copy what you were told at the start of the run; write "not recorded" for anything you weren't told. Never infer a check passed.
+   Never write the passes as a bare "N of 5" or "N/5": next to build and test results it reads as a
+   score. Always say "passes" with "up to 5 allowed".
 8. **Tell the developer**, in chat, in a few lines: for a bug, how many passes the analysis took; the
    counts from the Summary and the highest-risk file; a line starting "Team note:" with the path of `outside-app-note.md` when there is one; a line
    starting "Related areas:" naming each
