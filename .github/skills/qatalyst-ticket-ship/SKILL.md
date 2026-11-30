@@ -34,8 +34,9 @@ approver or `qatalyst-developer` hands back to you, run
    `qatalyst-code-reviewer` flagged a sensitive area, and `qatalyst-error-handling-reviewer` too if it
    flagged a layer where functions can fail. All must pass with no open comments, in every repo. The
    code reviewer is a separate agent that starts from the diff, `tasks.md` and the context docs, not
-   from the developer's chat. It runs on the same deep tier as `qatalyst-developer`, so its
-   independence comes from that fresh context, not from a different model.
+   from the developer's chat. It runs on the fast tier (Claude Haiku 5.5, or GPT-6 Luna on a GPT
+   install) to keep its many file reads cheap and quick; its independence comes from that fresh
+   context, and the independent fix approver after it checks the fix again on a different model.
    Tell the reviewers to ignore a `gradle.properties` line that sets `isLocalBuild=true`: it is a local
    building switch that step 7 resets to `false` before committing, not part of the change.
    When a reviewer has open comments, that is a round (the first review is round 1):

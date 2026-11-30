@@ -1,9 +1,9 @@
 {
   "_comment": "The models each agent runs on, by provider and tier, in the order they are tried. install.sh copies the lists for the chosen provider into every agent's and prompt's `model:` line (see set-models.py). The files in this repo carry the claude lists. Every name gets ' (copilot)' added.",
   "tiers": {
-    "deep": "the ticket chat, log analysis, planning, implementation and the code reviewer",
+    "deep": "the ticket chat, log analysis, planning and implementation",
     "standard": "error-handling and security review",
-    "fast": "log-ticket intake and every test writer, the router included",
+    "fast": "log-ticket intake, the code reviewer, and every test writer, the router included",
     "judge": "the independent fix approver, on a model from a different vendor than the one that writes the code",
     "judge-fallback": "the same approver on a cheaper GPT model, used only when the judge model is refused as costlier than the chat's"
   },

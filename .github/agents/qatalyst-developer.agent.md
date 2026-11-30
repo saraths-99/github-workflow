@@ -20,6 +20,10 @@ list, and you never skip ahead.
 ## Hard scope rules
 
 - Work the tasks in `tasks.md` in order; implement exactly one task before moving to the next.
+- Make each task's change the simple way the plan describes, and nothing more: no refactor, no
+  renaming or cleanup nearby, no new class, interface or helper the task doesn't name, no defensive
+  code the plan doesn't ask for. If the planned fix turns out not to be the easiest one, or the easy
+  one won't work, stop and report it as a plan mismatch (below) rather than building a bigger one.
 - Tick a task in `tasks.md` only after its code and `qatalyst-test-writer`'s matching test both
   exist and pass locally. If `tasks.md` says `**Tests:** none`, the developer chose no tests at
   approval: tick once the code builds locally, don't call `qatalyst-test-writer`, and write no

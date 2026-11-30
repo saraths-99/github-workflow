@@ -69,6 +69,17 @@ to write tests at all: "No tests for this ticket" sets `**Tests:** none` in `tas
 `qatalyst-developer`, `qatalyst-code-reviewer` and `qatalyst-ticket-ship` all read (no test-writer
 hand-off, no missing-test comments, and a line in each commit message saying none were written).
 
+**Keep it simple** (`qatalyst-plan-ticket`). Three rules size every plan. The primary fix is the
+easiest change that fixes the cause; bigger fixes are listed as alternatives only. A small fix (one
+task, at most 2 files in one repo and about 20 lines, no new file or class, nothing touching a signature
+other modules call, Room, a BLE command or secure channel, Koin wiring or security-sensitive code) is
+drafted with `**Tests:** none` and "No tests" recommended at the approval, and "Write tests" adds them
+back; anything bigger or riskier keeps tests recommended. When the cause isn't settled (inconclusive,
+two close candidates, low confidence, or an Ambiguous fix check the developer went past), the plan is
+the smallest targeted change with a named manual check, nothing speculative. The log analyser suggests
+fixes the same way, `qatalyst-developer` builds only what the task says, and the code reviewer and the
+fix approver don't ask for a broader fix or tests the plan doesn't call for.
+
 The flow ends at a local commit. `qatalyst-ticket-ship` never pushes, opens a pull request, reads a
 Pipelines run or moves the ticket; the developer pushes the branch and opens the PR. That keeps the
 Bitbucket side (API token, admin-enabled tools) out of this workflow entirely.
@@ -267,9 +278,9 @@ it.
 
 | Tier | Claude, in order | GPT, in order | Agents |
 |---|---|---|---|
-| Deep | Sonnet 5.5 | GPT-5.6 Sol → GPT-6.1 Sol | Set by `qatalyst-ticket` and the `/qatalyst-ticket-start`, `/log-analyser` and `/qatalyst-ticket-ship` prompts; pinned on `qatalyst-log-analyser`, `qatalyst-code-reviewer` and `qatalyst-developer`. Unpinned, so they run on the chat's model: `qatalyst-bug-planner`, `qatalyst-feature-planner` |
+| Deep | Sonnet 5.5 | GPT-5.6 Sol → GPT-6.1 Sol | Set by `qatalyst-ticket` and the `/qatalyst-ticket-start`, `/log-analyser` and `/qatalyst-ticket-ship` prompts; pinned on `qatalyst-log-analyser` and `qatalyst-developer`. Unpinned, so they run on the chat's model: `qatalyst-bug-planner`, `qatalyst-feature-planner` |
 | Standard | Sonnet 5.5 → Sonnet 5 | GPT-6.1 Sol | `qatalyst-error-handling-reviewer`, `qatalyst-security-reviewer`; also the `/qatalyst-new-*` and `/qatalyst-room-migration` prompts |
-| Fast | Haiku 5.5 → Haiku 4.5 | GPT-6 Luna → GPT-5.6 Luna | `qatalyst-log-ticket-intake` and every test writer: the router (`qatalyst-test-writer`) and the unit, BLE-protocol, androidTest, compatibility, security, interop, OTA, performance and chaos writers; also the `/qatalyst-write-tests` prompt |
+| Fast | Haiku 5.5 → Haiku 4.5 | GPT-6 Luna → GPT-5.6 Luna | `qatalyst-log-ticket-intake`, `qatalyst-code-reviewer` (it reads many files every round, and the fix approver checks the fix again after it) and every test writer: the router (`qatalyst-test-writer`) and the unit, BLE-protocol, androidTest, compatibility, security, interop, OTA, performance and chaos writers; also the `/qatalyst-write-tests` prompt |
 | Judge | GPT-5.3-Codex | GPT-5.3-Codex | `qatalyst-fix-approver` only: the independent approval before a commit. The one place a Claude install uses a GPT model, so the check isn't the model family that wrote the fix. |
 | Judge fallback | GPT-6.1 Terra | GPT-6.1 Terra | `qatalyst-fix-approver-fallback` only, when the judge model is refused as costlier than the chat's |
 

@@ -205,10 +205,18 @@ handing off to another, never by picking it yourself.
 2. Hands off to `qatalyst-bug-planner` (for a bug) or `qatalyst-feature-planner` (otherwise), which
    reads the ticket and its Confluence pages, writes to the deterministic
    `specs/<bug|feature>/<ticket ID>/tasks.md` path, and produces one `tasks.md` — a single approval,
-   not three. When it shows you the draft it also asks whether to write tests for the ticket (default:
-   yes). "No tests for this ticket" records `**Tests:** none` in `tasks.md`; the developer then ticks
-   tasks on a green build, the code reviewer doesn't ask for tests, and the commit message says no tests
-   were written.
+   not three. When it shows you the draft it also asks whether to write tests for the ticket. "No tests
+   for this ticket" records `**Tests:** none` in `tasks.md`; the developer then ticks tasks on a green
+   build, the code reviewer doesn't ask for tests, and the commit message says no tests were written.
+
+   **Simple by default.** The plan's fix is always the easiest change that fixes the cause; a bigger
+   fix (a refactor, the same fix in several places) is only listed as an alternative, for you to ask
+   for. A small fix (one task, up to about 2 files and 20 lines, nothing new, nothing in the data
+   layer, BLE protocol, DI wiring or security-sensitive code) is drafted with no tests and "No tests"
+   recommended; pick "Write tests" to have them added. When the analysis isn't sure of the cause, the
+   plan is the smallest targeted change at the likeliest point, with the check that would confirm it,
+   never a broad "to be safe" one. The developer agent builds just that, and the reviewers don't ask
+   for more.
 
    **When there may be no fix to make.** Before drafting, the planner checks three things: the fix is
    already in the code, it is blocked (a platform, permission, store-policy or other limit it can
@@ -259,9 +267,10 @@ Android Studio, or `ask_user` in the Copilot CLI; the only answer you ever type 
 `qatalyst-ask-developer` skill holds every question and its options.
 
 **Models.** You don't pick a model, only a provider, once, when you install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop/README.md#2-one-time-setup)). With Claude,
-starting a ticket switches the chat to Claude Sonnet 5.5, which also runs log analysis, planning, the
-code reviewer and `qatalyst-developer`; the security and error-handling reviewers run on Claude Sonnet 5.5
-(falling back to Sonnet 5), and every test writer, the router included, on Claude Haiku 5.5. The independent fix approver is the one
+starting a ticket switches the chat to Claude Sonnet 5.5, which also runs log analysis, planning and
+`qatalyst-developer`; the security and error-handling reviewers run on Claude Sonnet 5.5
+(falling back to Sonnet 5), and the code reviewer and every test writer, the router included, on Claude
+Haiku 5.5. The independent fix approver is the one
 exception to "one provider": it runs on GPT-5.3-Codex (GPT-6.1 Terra as its fallback) with either install,
 so your Copilot plan needs those models too. With GPT, the same three tiers run on GPT-5.6 Sol, GPT-6.1 Sol and GPT-6 Luna. Each
 agent's `model:` line sets it (the full table is in [docs/workflow-design.md](../docs/workflow-design.md)

@@ -10,6 +10,28 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.10.0] - 2026-11-30
+
+### Changed
+- Plans are kept simple ("Keep it simple" in `qatalyst-plan-ticket`, used by both planners). The primary
+  fix is always the easiest change that fixes the cause; a bigger one (a refactor, the same fix in
+  several places, a new mechanism) is only listed under Open questions as an alternative. A small fix
+  (one task, at most 2 files in one repo and about 20 lines, no new file or class, nothing touching a
+  cross-module signature, Room, a BLE command or secure channel, Koin wiring or security-sensitive code)
+  is drafted with `**Tests:** none` and "No tests" recommended at the approval; "Write tests" adds them
+  back. When the cause isn't settled (inconclusive, two close candidates, low confidence, or an
+  Ambiguous fix check the developer went past), the plan is the smallest targeted change with a manual
+  check to confirm it, nothing speculative.
+- `qatalyst-log-analyser` suggests the easiest fix, and the smallest one when its confidence is low.
+  `qatalyst-developer` makes only the change the task describes (no refactor, cleanup or new helpers)
+  and stops on a plan mismatch rather than building a bigger fix. `qatalyst-code-reviewer` and the fix
+  approver don't ask for a broader fix, extra defensive code or tests the plan doesn't call for.
+- With two candidate causes, the cause whose fix is easier is offered first.
+- `qatalyst-code-reviewer` runs on the fast tier (Claude Haiku 5.5 → Haiku 4.5; GPT-6 Luna → GPT-5.6 Luna
+  on a GPT install) instead of the deep one. It was the costliest step in a sample ticket (about 30% of
+  its cost over 123 calls), mostly from re-reading files every round; the fix approver still checks the
+  fix after it on its own model, and the security and error-handling reviewers keep the standard tier.
+
 ## [0.9.0] - 2026-11-30
 
 ### Added

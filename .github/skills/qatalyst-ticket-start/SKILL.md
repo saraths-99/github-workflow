@@ -202,8 +202,9 @@ Then show the draft and ask for approval: approve, request changes, or stop. In 
 whether to write tests (**Write tests** or **No tests for this ticket**; see `qatalyst-ask-developer`)
 and, if the draft lists two candidate root causes, which to fix. On "No tests", run the planner
 again with "apply: no tests" so it records `**Tests:** none` and removes the test parts (see
-`qatalyst-plan-ticket`'s Gate); that is the developer's answer applied, so don't ask for approval a
-second time for it. On "request changes", run the planner again with the developer's text and ask
+`qatalyst-plan-ticket`'s Gate); on "Write tests" for a small-fix draft that says `**Tests:** none`, run
+it again with "apply: write tests" so it adds them. Either is the developer's answer applied, so don't
+ask for approval a second time for it. On "request changes", run the planner again with the developer's text and ask
 again, without the tests question. Don't start step 2 until it's approved.
 
 ## 2. Branches

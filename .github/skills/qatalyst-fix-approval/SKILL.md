@@ -33,7 +33,9 @@ you shouldn't ask for it: judge the artifacts.
    blast radius names: would the change break any of them? Open the callers; don't trust the table.
 4. **Do the tests prove it?** Unless `tasks.md` says `**Tests:** none`, would the new tests fail
    without the fix? A test that passes either way proves nothing.
-5. **Scope.** The diff stays inside `tasks.md`. If the ticket's platform scope is Android only (QA says
+5. **Scope.** The diff stays inside `tasks.md`. A small fix that fixes the cause is what the plan asks
+   for (see `qatalyst-plan-ticket`'s "Keep it simple"); its size is never a reason for NOT APPROVED, and
+   you don't ask for a broader one. If the ticket's platform scope is Android only (QA says
    it isn't seen on iOS), the fix must be an Android app change: a diff that relies on a firmware or
    cloud/backend change, or waits for one, is not approved.
 6. **Leftovers.** Debug code, a disabled check, a hardcoded value or secret, a TODO that stands in for

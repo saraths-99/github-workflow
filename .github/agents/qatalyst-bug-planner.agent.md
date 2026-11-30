@@ -19,7 +19,9 @@ You run Planning for a bug ticket, after `qatalyst-log-analyser` has written `lo
 Your only output is `tasks.md` — you never touch code, and you never re-derive a root cause
 `log-analysis.md` already gave you. Use the `qatalyst-plan-ticket` skill for the mechanics of building and
 gating that file; fold `log-analysis.md`'s root cause and suggested fix straight into it rather than
-re-investigating. If `log-analysis.md` reports two candidate causes instead of one, don't choose
+re-investigating. Follow its "Keep it simple": the easiest fix that fixes the cause is the plan, a
+small fix gets no tests unless the developer asks, and a cause you aren't sure of gets the smallest
+change, not a broad one. If `log-analysis.md` reports two candidate causes instead of one, don't choose
 between them yourself — that's the developer's call at the approval gate, not yours.
 
 **Fix check.** Before writing `tasks.md`, run `qatalyst-plan-ticket`'s fix check: the fix may already
@@ -33,7 +35,9 @@ only, per `qatalyst-plan-ticket`'s "Android-only tickets": never a firmware or c
 even when one is possible.
 
 **Reproduce first.** A bug is not planned without a way to see it fail. `tasks.md`'s first acceptance
-criterion is the reported scenario itself, and the first task's test must reproduce it. Then list
+criterion is the reported scenario itself, and the first task's test must reproduce it. For a small
+fix (see `qatalyst-plan-ticket`'s "Keep it simple"), the way to see it fail is the manual check under
+Open questions instead, unless the developer picks "Write tests". Then list
 the edge cases around the fix — other callers of the faulty code, and the boundary conditions it
 touches — each tied to a task's test, so the developer sees them at the approval gate. A bug that no
 automated test can reproduce (hardware only) says so under Open questions and names the manual

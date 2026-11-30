@@ -177,7 +177,11 @@ cause went from medium to high"). `log-analysis.md` records the count.
    section: how many of the 5 allowed passes it took, one line per pass as noted above, and how it
    ended: one clear cause · two close candidates · inconclusive at the cap. Say why each extra pass
    was needed. `qatalyst-developer`'s workflow report copies this section, so keep it self-contained. If one cause clearly dominates,
-   report it alone: root cause, confidence, and **a suggested fix**. If the top two hypotheses
+   report it alone: root cause, confidence, and **a suggested fix**. The suggested fix is the easiest
+   change that fixes the cause (fewest files and lines, existing code, no refactor or new mechanism);
+   name a bigger fix only as an alternative, with what it would add. When your confidence is low, the
+   suggested fix is the smallest targeted change at the most likely point, plus the check that would
+   confirm it, never a broad or speculative one (see `qatalyst-plan-ticket`'s "Keep it simple"). If the top two hypotheses
    remain close after the refine cap, report **both** — each with its own evidence, confidence, and
    suggested fix — rather than picking one arbitrarily; `qatalyst-bug-planner` decides with the
    developer which to implement, it's not your call. Either way, this is what lets

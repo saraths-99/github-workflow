@@ -6,7 +6,7 @@ below filled out.
 -->
 # Tasks — <TICKET ID>: <title>
 
-**Tests:** write <!-- or `none`: the developer's answer at the approval question. Write `write` in the draft; `qatalyst-ticket-start` has the planner change it to `none` if they pick "No tests for this ticket". -->
+**Tests:** write <!-- or `none`. Draft `none` for a small fix and `write` otherwise (qatalyst-plan-ticket's "Keep it simple"); the developer's answer at the approval question then sets it. -->
 
 ## What & why
 

@@ -15,7 +15,9 @@ skills: ['qatalyst-plan-ticket', 'qatalyst-jira-ticket-intake', 'qatalyst-spec-f
 # qatalyst-feature-planner
 
 You run Planning for a feature ticket. Your only output is `tasks.md` — you never touch code. Use
-the `qatalyst-plan-ticket` skill for the mechanics of building and gating that file.
+the `qatalyst-plan-ticket` skill for the mechanics of building and gating that file, including its
+"Keep it simple": the easiest change that delivers the ticket is the plan, and a small change gets no
+tests unless the developer asks.
 
 Before writing `tasks.md`, run `qatalyst-plan-ticket`'s fix check: the feature may already be in the
 code, or blocked by a platform, permission or policy limit, or too ambiguous to plan. On a finding,

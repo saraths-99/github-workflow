@@ -39,19 +39,56 @@ what's specific to a bug or a feature; this skill is the shared mechanics of bui
    deterministic from the ticket's type and ID, nothing to ask about), using the
    `tasks-template.md` shape: What & why,
    Acceptance criteria (Given/When/Then, one per testable behavior; for a bug, the first one is the
-   reported scenario itself, so the fix gets a test that reproduces it), Edge cases (what else could
+   reported scenario itself, so the fix gets a test that reproduces it, unless it's a small fix: see
+   "Keep it simple"), Edge cases (what else could
    go wrong around the change, each tied to the task whose test covers it — drawn from the callers
    and dependents step 2 found, `log-analysis.md`'s unexplained items, and `testing.instructions.md`'s
    checklist), Approach (only the sections that apply, citing the module map in
    `copilot-instructions.md`), Out of scope, Open questions,
    then the ordered task checklist. Each task names the project skill `qatalyst-developer` should
    use and what `qatalyst-test-writer` should cover — the acceptance criteria and edge cases its
-   test exercises (write `**Tests:** write` under the title; see the Gate for `none`). The last task is always the review —
+   test exercises (write `**Tests:** write` under the title, or `none` for a small fix: see "Keep it
+   simple" and the Gate). Approach is the easiest fix, per "Keep it simple". The last task is always the review —
    `qatalyst-code-reviewer` (and `qatalyst-security-reviewer` when the diff touches a sensitive
    area) against this ticket's `tasks.md`.
-5. Size the file to the ticket — a one-line fix gets a short file and a single task; a cross-repo
+5. Size the file to the ticket — a one-line fix gets a short file and a single task, with no
+   section filled in just because the template has it; a cross-repo
    feature gets the full set of stories, criteria, and approach detail.
 6. Show the full draft in chat, including the `specs/<bug|feature>/<ticket ID>/` path it lives in.
+
+## Keep it simple
+
+These three rules shape every draft, bug or feature. Where another rule here asks for more (a test,
+an edge case, an approach section), these decide how much.
+
+**The easiest fix is the primary fix.** The fix you plan is the easiest change that fixes the cause:
+the fewest files and lines, using the code and patterns already there, with no new class, layer,
+abstraction, dependency or refactor. Easiest still means it fixes the cause, not one that hides the
+symptom or swallows the error. If a bigger fix exists (a refactor, the same fix in several places, a
+new mechanism), list it under Open questions as an alternative, with what it would add and why it
+isn't the primary; plan it only if the developer asks for it at the Gate. When `log-analysis.md` has
+two candidate causes, give each its easiest fix, and put the one with the easier fix first.
+
+**A small fix gets no tests by default.** A fix is small when all of these hold: one task; at most
+2 files in one repo and about 20 changed lines; no new file or class; and it changes none of a
+signature other modules call, a Room entity or migration, a BLE command or secure channel, Koin
+wiring, or security-sensitive code (tokens, keys, crypto, permissions). Draft a small fix with
+`**Tests:** none`: no Test lines, no edge-case ties, and for a bug the manual check that shows it
+fixed under Open questions in place of the reproducing test. At the Gate, **No tests for this
+ticket** is then the recommended option. On "Write tests", set `**Tests:** write` and add what
+"Write tests" needs (the Test lines, the edge-case ties and, for a bug, the reproducing test); that is
+the developer's answer applied, so it needs no second approval. Any fix that isn't small keeps
+`**Tests:** write`, with **Write tests** recommended. Say in What & why which it is, in one line
+("Small fix: one file, ~6 lines; no tests unless you ask").
+
+**Low confidence keeps the fix small.** When the cause isn't settled (`log-analysis.md` ended
+inconclusive or with two close candidates, it gives low confidence in the top cause, the no-log stub
+left you a cause you couldn't confirm in the code, or the fix check found Ambiguous and the developer
+went ahead), plan the smallest targeted change at the most likely point, such as a guard, a bound
+or a corrected condition. Nothing speculative: no refactor, no fixing several places "to be safe",
+no new mechanism, no defensive changes the evidence doesn't point to. Say the confidence plainly in
+What & why, name the manual check that would confirm the fix, and list the bigger fixes as
+alternatives under Open questions. The small-fix rule above then applies as usual.
 
 ## Android-only tickets
 
@@ -103,7 +140,7 @@ sub-agent and can't ask, return the finding, its evidence and those options to
   already fixed → only what the code still lacks (an uncovered caller, a missing test), saying what
   the code already does; blocked → the best workaround inside the limitation, never one that breaks
   the cited policy or permission, with the risk and the manual check named; ambiguous → the most
-  likely fix, with the readings you didn't pick listed as alternatives. On an Android-only ticket
+  likely fix, kept small per "Keep it simple", with the readings you didn't pick listed as alternatives. On an Android-only ticket
   every one of these stays an app change; never a firmware or backend change. If nothing is left to
   change, say so and stop instead of inventing a task.
   Delete `no-fix.md` if it exists. The team note below is written either way.
@@ -151,7 +188,8 @@ it. It is a note for the developer to send; never post it anywhere yourself. Say
 Nothing starts until the developer approves the draft. Ask for approval with options, per
 `qatalyst-ask-developer`: approve, request changes (the one answer that takes text), or stop —
 plus which root cause to fix, if there are two, plus, the first time the draft is shown, whether to
-write tests: **Write tests** (recommended) or **No tests for this ticket**. Ask it in the same call, not
+write tests: **Write tests** or **No tests for this ticket**, with the one "Keep it simple" picks marked
+recommended (no tests for a small fix, tests otherwise). Ask it in the same call, not
 afterwards. Don't ask it again when the draft is shown a second time; its `Tests:` line stands. If
 you're running as a sub-agent and can't ask,
 return the draft's path and that question to `qatalyst-ticket-start`, which asks it. On "request
@@ -159,7 +197,9 @@ changes", revise the draft and ask again. On "No tests", set `**Tests:** none`, 
 Test line and the edge-case "→ Task N's test" ties, and for a bug replace its reproduce-it test with
 the manual check named under Open questions (say so there, even if only "no reproduction beyond the
 report"). That edit is the developer's own answer applied, not a change to the plan, so it needs no
-second approval; say in one line what you removed.
+second approval; say in one line what you removed. On "Write tests" for a draft that says
+`**Tests:** none` (a small fix), add the test parts back the same way, per "Keep it simple", and say
+in one line what you added.
 
 ## If the plan changes mid-ticket
 

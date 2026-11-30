@@ -5,7 +5,7 @@ description: >
   both context docs; checks change risk with Repowise. Read-only — never
   edits code.
 tools: ['read', 'search', 'agent', 'repowise/*', 'read_file', 'list_dir', 'get_errors', 'grep_search', 'file_search', 'semantic_search']
-model: ['Claude Sonnet 5.5 (copilot)']
+model: ['Claude Haiku 5.5 (copilot)', 'Claude Haiku 4.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
@@ -27,6 +27,10 @@ change, not you.
   skip this check: the developer chose that at approval, so missing tests aren't a comment. Still
   check that the diff adds no test the plan didn't ask for, and that the acceptance criteria are met.
 - Every task in `tasks.md` that's ticked actually corresponds to a real, present change.
+- Comment on what's wrong in the diff, not on what it could also do. A small fix that fixes the cause
+  is the plan (see `qatalyst-plan-ticket`'s "Keep it simple"): don't ask for a refactor, a broader
+  fix, extra defensive code or tests the plan doesn't call for. Do comment if the diff is bigger than
+  the plan needs.
 - The diff follows every path instruction file under `.github/instructions/` that applies to the
   files touched.
 - The diff is consistent with `architecture.md` and `project-context.md` — no new layer, no
