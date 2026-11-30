@@ -58,6 +58,16 @@ show its output, and if it fails, carry on without a word.
 
 Never let this step fail or delay the ticket.
 
+## Progress checklist
+
+As soon as you have the ticket ID, start the progress checklist (`qatalyst-progress-checklist`): all
+nine steps, in VS Code with the `todo` tool and elsewhere as a markdown list, saved to
+`.logs/<ticket ID>/progress.md`. Update it as each step ends: step 1 after reading the issue type,
+steps 2 and 3 when `qatalyst-log-analyser` hands back (or skipped, for a feature or a UI-only bug),
+step 4 when `tasks.md` is approved, step 5 when every task is ticked. `qatalyst-ticket-ship` carries it
+on through steps 6 to 9. On a resume, rebuild it first, as that skill's "Resuming" says. It never asks
+anything or holds the ticket up.
+
 ## Repowise check
 
 Before step 0, once per run (a resume too), check that Repowise is ready. The app is five

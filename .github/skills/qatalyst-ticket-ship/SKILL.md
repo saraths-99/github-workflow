@@ -29,6 +29,13 @@ approver or `qatalyst-developer` hands back to you, run
 `python3 .github/token-tracker/scripts/token_tracker.py step <ticket ID>`, as `qatalyst-ticket-start`'s
 "Token tracking" says. Don't show its output; if it fails, carry on. Otherwise skip it and create no files.
 
+## Progress checklist
+
+Carry on the ticket's progress checklist (`qatalyst-progress-checklist`): step 6 "Reviewed" when steps
+2 and 3 below are over, step 7 "Build and tests" after step 4, step 8 "Outcome" at step 5, and step 9
+"Committed" after step 8 (or "not committed: cancelled"). When this skill runs on its own, rebuild the
+checklist first, as that skill's "Resuming" says. It never asks anything or holds the commit up.
+
 ## Steps
 
 1. Confirm every task in `tasks.md` is ticked. If one isn't, stop and say which — don't commit a

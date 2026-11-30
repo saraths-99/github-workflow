@@ -249,6 +249,24 @@ handing off to another, never by picking it yourself.
    at all) can't announce itself: if the chat shows no progress for a long while, stop it and run
    `/qatalyst-ticket-start <ticket ID>` again, which picks the task up where it was.
 
+**Progress checklist.** From the moment the ticket starts, the chat keeps a checklist of where it
+stands, ticked off as each step ends:
+
+1. Ticket started (bug or feature)
+2. Log fetched
+3. Log analysed (cause found in N passes, or inconclusive)
+4. Fix planned and approved
+5. Code changes done
+6. Reviewed
+7. Build and tests
+8. Outcome (Successful or Not successful)
+9. Committed
+
+Each step shows done, skipped (with why: a feature ticket skips 2 and 3) or failed (with why). In VS
+Code it is Copilot Chat's own todo list, updated live in the chat; in Android Studio and the Copilot
+CLI it is printed as a markdown checklist each time a step ends. It is also saved to
+`.logs/<ticket ID>/progress.md`, so you can open it any time, and a resumed ticket shows it first.
+
 **Picking up where it stopped.** If the chat breaks, or you stop at a question, run
 `/qatalyst-ticket-start <ticket ID>` again (in a new chat is fine). It works out where the ticket
 is from `tasks.md` and the ticket branch: an unapproved draft goes back to the approval question,

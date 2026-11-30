@@ -10,6 +10,18 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.13.0] - 2026-11-30
+
+### Added
+- A progress checklist for every ticket (new skill `qatalyst-progress-checklist`): nine steps, Ticket
+  started · Log fetched · Log analysed · Fix planned and approved · Code changes done · Reviewed ·
+  Build and tests · Outcome · Committed, each done, skipped (with why) or failed (with why). In VS
+  Code it is Copilot Chat's own todo list (the `todo` tool, now on `qatalyst-ticket`), updated live in
+  the chat; in Android Studio and the Copilot CLI it is printed as a markdown checklist each time a
+  step ends. It is saved to `.logs/<ticket ID>/progress.md` and shown first when a ticket is resumed.
+  `qatalyst-ticket-start` keeps steps 1 to 5 and `qatalyst-ticket-ship` steps 6 to 9; sub-agents never
+  touch it, and it never asks anything or holds the ticket up.
+
 ## [0.12.0] - 2026-11-30
 
 ### Changed

@@ -15,3 +15,6 @@ Run the `qatalyst-ticket-ship` skill:
 6. Write the commit message and ask once: commit, change the message, or cancel.
 7. On "Commit", commit the ticket's files in each repo with that message. Nothing is pushed, no PR
    is opened and the ticket isn't moved.
+
+Keep the progress checklist up to date from "Reviewed" to "Committed" (the
+`qatalyst-progress-checklist` skill), rebuilding it from what's on disk first.

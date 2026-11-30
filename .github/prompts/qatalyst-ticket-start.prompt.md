@@ -34,5 +34,9 @@ to the approval question, a ticket branch or ticked tasks go straight to impleme
 first unticked task, and all tasks ticked goes straight to the ship step (see the skill's
 "Resuming" section).
 
+Keep the ticket's progress checklist from start to commit (the `qatalyst-progress-checklist` skill):
+live in VS Code's chat with the `todo` tool, as a markdown list elsewhere, saved to
+`.logs/<ticket ID>/progress.md`.
+
 Every question offers options to pick, per the `qatalyst-ask-developer` skill — never an open-ended
 one. If no ticket ID is given, ask for one first, offering the developer's own open Jira tickets.
