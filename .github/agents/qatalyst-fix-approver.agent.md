@@ -10,7 +10,7 @@ model: ['GPT-5.3-Codex (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-fix-approval', 'qatalyst-repowise-lookup']
+skills: ['qatalyst-fix-approval', 'qatalyst-code-lookup']
 ---
 
 # qatalyst-fix-approver

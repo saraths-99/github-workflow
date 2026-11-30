@@ -9,7 +9,7 @@ tools: ['read', 'edit', 'search', 'atlassian-rovo/*', 'repowise/*', 'read_file',
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-plan-ticket', 'qatalyst-jira-ticket-intake', 'qatalyst-spec-folder-resolution', 'qatalyst-repowise-lookup', 'qatalyst-ask-developer']
+skills: ['qatalyst-plan-ticket', 'qatalyst-jira-ticket-intake', 'qatalyst-spec-folder-resolution', 'qatalyst-code-lookup', 'qatalyst-ask-developer']
 ---
 
 # qatalyst-feature-planner

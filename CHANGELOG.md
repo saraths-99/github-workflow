@@ -10,6 +10,20 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.12.0] - 2026-11-30
+
+### Changed
+- `qatalyst-repowise-lookup` is split in two, named for what each does: `qatalyst-code-lookup` (looking
+  up callers, dependents, signatures and change risk across the repos, Repowise first and a direct
+  search when it isn't available) and `qatalyst-workflow-report` (how `qatalyst-developer` writes
+  `.logs/<ticket ID>/workflow-report.md`). Every agent's `skills:` list and every mention now uses the
+  new names; `qatalyst-developer` loads both. The contents are unchanged. `install.sh` replaces the
+  whole skills folder, so an app repo doesn't keep the old one after its next sync.
+
+### Fixed
+- `qatalyst-security-reviewer` and `qatalyst-error-handling-reviewer` still said they only run when the
+  code reviewer flags the diff; since 0.11.0 the ship step starts them from the changed files.
+
 ## [0.11.1] - 2026-11-30
 
 ### Fixed

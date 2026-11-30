@@ -99,7 +99,7 @@ Bitbucket side (API token, admin-enabled tools) out of this workflow entirely.
 
 ### Workflow report
 
-When every task is ticked, `qatalyst-developer` follows `qatalyst-repowise-lookup`'s "Workflow
+When every task is ticked, `qatalyst-developer` follows `qatalyst-workflow-report`'s "Workflow
 report" steps and writes `.logs/<ticket ID>/workflow-report.md`. For a bug it starts with how many of
 the 5 allowed analysis passes it took to reach a confident fix (copied from `log-analysis.md`'s
 "Analysis passes" section, one line per pass and how it ended). It then covers the blast radius: the
@@ -400,7 +400,7 @@ Tool lists are the *mechanical* half of scope enforcement (Copilot can strip `ed
 | **Orchestration** | `qatalyst-ticket-start`, `qatalyst-ticket-ship`, `qatalyst-write-tests` (routes to `qatalyst-test-writer` for a standalone test-only task, same as a ticket task) |
 | **Implementation** | `qatalyst-new-feature`, `qatalyst-new-screen`, `qatalyst-new-ble-command`, `qatalyst-new-api-call`, `qatalyst-room-migration` |
 | **Agent-support** (not a slash command — delegated to by the agents it backs) | `qatalyst-plan-ticket` (`qatalyst-bug-planner`, `qatalyst-feature-planner`) — the only agent-support skill left; `review-diff`, `review-security`, `review-error-handling`, and `analyse-logs` were folded directly into their one respective caller's own agent body (`qatalyst-code-reviewer`, `qatalyst-security-reviewer`, `qatalyst-error-handling-reviewer`, `qatalyst-log-analyser`) since each had exactly one caller and no sharing to preserve |
-| **Cross-cutting** (shared mechanics, referenced by multiple agents/skills above rather than restated) | `qatalyst-jira-ticket-intake` (reading a Jira ticket in full, with an issue-time-pinning extension), `qatalyst-spec-folder-resolution` (computing the deterministic `specs/<bug\|feature>/<ticket ID>/` path — no listing, no asking), `qatalyst-repowise-lookup` (the Repowise-then-fallback, check-once pattern), `qatalyst-commit-message` (the commit title and message per repo, written from the diff and `tasks.md`, shown with options to rework it, saved to `.logs/<ticket ID>/commit-message.md`; used at ship and when the developer stops to ship later), `qatalyst-ask-developer` (every stop is a question with options — `vscode/askQuestions` in VS Code, `ask_questions` in Android Studio, `ask_user` in the Copilot CLI, numbered options where none exists — never an open-ended prompt), `qatalyst-koin-wiring` (registering a binding in `AppModule.kt`) |
+| **Cross-cutting** (shared mechanics, referenced by multiple agents/skills above rather than restated) | `qatalyst-jira-ticket-intake` (reading a Jira ticket in full, with an issue-time-pinning extension), `qatalyst-spec-folder-resolution` (computing the deterministic `specs/<bug\|feature>/<ticket ID>/` path — no listing, no asking), `qatalyst-code-lookup` (the Repowise-then-fallback, check-once pattern for looking up callers, dependents and change risk across the repos), `qatalyst-workflow-report` (how `qatalyst-developer` writes the workflow report; split out of the old `qatalyst-repowise-lookup` in 0.12.0), `qatalyst-commit-message` (the commit title and message per repo, written from the diff and `tasks.md` without a question of its own, saved to `.logs/<ticket ID>/commit-message.md`; shown in the ship step's one question, where "Change the message" applies what the developer types), `qatalyst-ask-developer` (every stop is a question with options — `vscode/askQuestions` in VS Code, `ask_questions` in Android Studio, `ask_user` in the Copilot CLI, numbered options where none exists — never an open-ended prompt), `qatalyst-koin-wiring` (registering a binding in `AppModule.kt`) |
 
 `qatalyst-ticket` is a `user-invocable: true` agent-picker entry point that wraps `qatalyst-ticket-start` with
 no procedure of its own — an alternative surface to typing `/qatalyst-ticket-start <ticket ID>`, not a
@@ -558,7 +558,8 @@ versus a convention this workflow invented for itself.
     │   ├── qatalyst-plan-ticket/SKILL.md              agent-support, not a slash command
     │   ├── qatalyst-jira-ticket-intake/SKILL.md       cross-cutting
     │   ├── qatalyst-spec-folder-resolution/SKILL.md   cross-cutting
-    │   ├── qatalyst-repowise-lookup/SKILL.md          cross-cutting
+    │   ├── qatalyst-code-lookup/SKILL.md              cross-cutting
+    │   ├── qatalyst-workflow-report/SKILL.md          used by qatalyst-developer when every task is ticked
     │   ├── qatalyst-ask-developer/SKILL.md            cross-cutting
     │   ├── qatalyst-commit-message/SKILL.md           cross-cutting
     │   ├── qatalyst-write-tests/SKILL.md

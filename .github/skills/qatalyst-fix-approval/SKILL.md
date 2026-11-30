@@ -64,7 +64,7 @@ approval from the same model family that wrote the fix is not independent. Then:
 - Approve only when you can point at the code that makes each acceptance criterion true. "Looks
   right" is not approval. If a part can't be judged from what you were given, say so; a verdict you
   can't support is NOT APPROVED.
-- Ground every finding in a file and line you read, via `qatalyst-repowise-lookup` or direct reads.
+- Ground every finding in a file and line you read, via `qatalyst-code-lookup` or direct reads.
   Never state how firmware, the backend or the platform behaves unless the code, `architecture.md`,
   the ticket or the log says so.
 - Leave style and layering to the reviewers running alongside you, and don't invent findings to look

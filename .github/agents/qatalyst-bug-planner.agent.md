@@ -10,7 +10,7 @@ tools: ['read', 'edit', 'search', 'atlassian-rovo/*', 'repowise/*', 'read_file',
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-plan-ticket', 'qatalyst-jira-ticket-intake', 'qatalyst-repowise-lookup', 'qatalyst-ask-developer']
+skills: ['qatalyst-plan-ticket', 'qatalyst-jira-ticket-intake', 'qatalyst-code-lookup', 'qatalyst-ask-developer']
 ---
 
 # qatalyst-bug-planner
@@ -46,7 +46,7 @@ name the manual check instead, per `qatalyst-plan-ticket`.
 
 **Exception — the no-log stub.** If `log-analysis.md` says log analysis was skipped (no attachment,
 developer confirmed UI-only), there's no root cause to fold in. You are the one who grounds it,
-using `qatalyst-repowise-lookup` against the real UI code before writing `tasks.md`'s Approach — see
+using `qatalyst-code-lookup` against the real UI code before writing `tasks.md`'s Approach — see
 `qatalyst-plan-ticket` step 2. Don't write an approach that's vaguer than a log-backed bug's just because
 there was no log.
 

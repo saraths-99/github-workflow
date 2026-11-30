@@ -12,7 +12,7 @@ install overwrites it.
 ## Repowise (optional)
 
 Repowise gives the planners, developer, test writers and reviewers the app's call graph, change
-risk and hotspots (through `qatalyst-repowise-lookup`). Without it they fall back to plain file
+risk and hotspots (through `qatalyst-code-lookup`). Without it they fall back to plain file
 search, so nothing breaks — they just see less. `/qatalyst-ticket-start` checks it at the start of
 every ticket and, if it isn't ready, asks you to set it up, continue without it, or stop. Set it up
 once per developer machine:

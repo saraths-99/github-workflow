@@ -18,7 +18,7 @@ screen.
    **existing** screen stays in its XML layout — don't convert it to Compose unless the task says to
    (see `xml-ui.instructions.md`).
 2. **New screen:** add it in Compose, hosted and wired the way the existing Compose screens in the app
-   are — read one first with `qatalyst-repowise-lookup`. If there is no existing Compose screen to
+   are — read one first with `qatalyst-code-lookup`. If there is no existing Compose screen to
    follow, or Compose isn't enabled in the app's build, stop and report it as a plan mismatch; don't
    change build config or invent a hosting pattern.
    **Existing screen:** change its Fragment (extending the shared `BaseFragment` — never `Fragment`

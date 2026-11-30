@@ -25,7 +25,7 @@ a choice to reuse.
 ## Caller-specific rule (not this skill's call)
 
 - **`qatalyst-log-analyser`** — before writing anything to `specs/bug/<ticket ID>/`, locate the real
-  code this bug touches: use `qatalyst-repowise-lookup` against the digest's suspect tags/classes (the Map
+  code this bug touches: use `qatalyst-code-lookup` against the digest's suspect tags/classes (the Map
   step of its own log-analysis loop) so the root cause is grounded in an actual file and caller, not
   a folder name. The folder itself needs no decision; the code location does.
 

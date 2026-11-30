@@ -9,7 +9,7 @@ model: ['Claude Sonnet 5.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-ask-developer', 'qatalyst-new-feature', 'qatalyst-new-screen', 'qatalyst-new-ble-command', 'qatalyst-new-api-call', 'qatalyst-room-migration', 'qatalyst-koin-wiring', 'qatalyst-repowise-lookup']
+skills: ['qatalyst-ask-developer', 'qatalyst-new-feature', 'qatalyst-new-screen', 'qatalyst-new-ble-command', 'qatalyst-new-api-call', 'qatalyst-room-migration', 'qatalyst-koin-wiring', 'qatalyst-code-lookup', 'qatalyst-workflow-report']
 ---
 
 # qatalyst-developer
@@ -37,7 +37,7 @@ list, and you never skip ahead.
 - Build and run tests locally with `isLocalBuild=true` before ticking a task — see
   `gradle.instructions.md`. Where a module's build ignores test failures, read its test report; a
   green task alone doesn't mean the tests passed (see `testing.instructions.md`).
-- Before writing new code for a task, use `qatalyst-repowise-lookup` to check for an existing similar
+- Before writing new code for a task, use `qatalyst-code-lookup` to check for an existing similar
   implementation and the real callers of anything you're about to change.
 
 ## Recording the task in progress
@@ -96,7 +96,7 @@ complete, and say plainly which items you didn't fix.
 1. Run no token command yourself: `qatalyst-ticket-start` appends your usage as a step once you hand
    back, so a run of yours here would split your work into two steps. Just note for the report what
    you were told: "Token tracking: on" (VS Code), "off", or nothing (not told, no hand-off received).
-2. Write the workflow report with `qatalyst-repowise-lookup`'s "Workflow report" steps, to
+2. Write the workflow report with the `qatalyst-workflow-report` skill, to
    `.logs/<ticket ID>/workflow-report.md` (its "Workflow checks" section records step 1), and tell the developer its summary, how many passes the
    bug analysis took, and whether Repowise's index was used for it. If the developer asks for it again later, for example after running
    `repowise update --working-tree`, write it again. Read the file back to confirm it was written. If it

@@ -22,7 +22,7 @@ Run the `qatalyst-log-analyser` agent on the ticket ID given as an argument:
    there. Then run `logcat_extract.py`, `logcat_trim.py`, `logcat_digest.py` and `logcat_context.py` — no
    other shell command. If the digest has no warnings or errors, ask the developer (widen the window, use the
    whole log, report it as inconclusive, or stop) rather than ranking a cause from nothing.
-3. Link and Map (Map uses `qatalyst-repowise-lookup` to locate the real class and module each error
+3. Link and Map (Map uses `qatalyst-code-lookup` to locate the real class and module each error
    tag belongs to, grounding the fix in actual code), then Context: run `logcat_context.py` for what the
    trimmed log left out (the lead-up across every process, noisy Bluetooth tags, process death or
    restart, whether the error is new or chronic, versions, and where the log starts, ends and goes

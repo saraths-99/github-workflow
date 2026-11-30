@@ -13,7 +13,7 @@ model: ['Claude Sonnet 5.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-spec-folder-resolution', 'qatalyst-repowise-lookup', 'qatalyst-ask-developer']
+skills: ['qatalyst-spec-folder-resolution', 'qatalyst-code-lookup', 'qatalyst-ask-developer']
 ---
 
 # qatalyst-log-analyser
@@ -40,7 +40,7 @@ straight into `tasks.md`.
   `.logs/<ticket ID>/raw/` or `.logs/<ticket ID>/raw/extracted/`** — nothing enforces this but you,
   so don't attempt it. The extracted file is still the full raw log,
   just normalized to plain text; only `logcat_trim.py` and `logcat_context.py` may read it.
-- **Before writing anything, locate the real code this bug touches** — use `qatalyst-repowise-lookup`
+- **Before writing anything, locate the real code this bug touches** — use `qatalyst-code-lookup`
   against the digest's suspect tags/classes (the Map step below). That's what grounds the fix, not a
   folder choice: `qatalyst-spec-folder-resolution` computes the path deterministically, so there's nothing to
   list or ask about.
@@ -134,7 +134,7 @@ cause went from medium to high"). `log-analysis.md` records the count.
    attachment, stop. On "report it as inconclusive", go to **Report (no errors in the log)** below.
 5. **Link** — group digest entries that fire in the same burst or thread, or share an exception
    cause.
-6. **Map** — use `qatalyst-repowise-lookup` to find the real class and module behind each tag/message, and
+6. **Map** — use `qatalyst-code-lookup` to find the real class and module behind each tag/message, and
    any recent change to those files. This, not a folder, is what grounds the root cause in the
    actual codebase — the write path itself needed no lookup or decision (step 1).
 7. **Context** — the trimmed log and the digest show the app's own errors in a window; they leave out
@@ -196,7 +196,7 @@ When Intake comes back "skip, by developer confirmation," write `log-analysis.md
 instead of the usual chain-of-evidence report: state plainly that there was no log attachment, the
 developer confirmed this is a UI-only issue, and log analysis was skipped — no root cause, no
 suggested fix. Flag explicitly that `qatalyst-bug-planner` must ground the root cause itself (via
-`qatalyst-repowise-lookup` against the real UI code) rather than fold one in from this file, since there
+`qatalyst-code-lookup` against the real UI code) rather than fold one in from this file, since there
 isn't one. End with an **Analysis passes**
 section saying "Passes used: 0 (no log was analysed)".
 
@@ -206,7 +206,7 @@ When the developer says the log shows nothing for this issue, write `log-analysi
 stub: the attachment's name, the time window used (or "whole log"), that the digest had no warnings
 or errors, and that there is no root cause and no suggested fix. End with an **Analysis passes**
 section: "Passes used: N (up to 5 allowed)" (one per window tried) and a line for each. Flag explicitly that
-`qatalyst-bug-planner` must ground the root cause itself (via `qatalyst-repowise-lookup` against the
+`qatalyst-bug-planner` must ground the root cause itself (via `qatalyst-code-lookup` against the
 real code) and not read this file as evidence for or against any cause.
 
 ## Handing off

@@ -26,10 +26,10 @@ what's specific to a bug or a feature; this skill is the shared mechanics of bui
    exist.
    Take the ticket's **platform scope** from `qatalyst-jira-ticket-intake` (Android only · also on iOS
    · not stated); see "Android-only tickets" below.
-2. Use `qatalyst-repowise-lookup` to ground every claim in the real code — callers, existing signatures,
+2. Use `qatalyst-code-lookup` to ground every claim in the real code — callers, existing signatures,
    and why a pattern is the way it is before changing anything near it. For a no-log bug ticket,
    this step *is* the root-cause investigation: use the ticket's description, comments, and any
-   screenshot to identify the affected screen/component, then use `qatalyst-repowise-lookup` and the
+   screenshot to identify the affected screen/component, then use `qatalyst-code-lookup` and the
    relevant `.github/instructions/` file (`xml-ui.instructions.md` for most UI issues) to pinpoint
    the exact file and cause before writing Approach — a vague "investigate the UI" approach isn't
    acceptable here any more than it would be for a log-backed bug.

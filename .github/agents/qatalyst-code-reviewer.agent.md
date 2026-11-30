@@ -9,7 +9,7 @@ model: ['Claude Haiku 5.5 (copilot)', 'Claude Haiku 4.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-repowise-lookup']
+skills: ['qatalyst-code-lookup']
 ---
 
 # qatalyst-code-reviewer
@@ -38,7 +38,7 @@ change, not you.
 - **The specs-only rule** — confirm that `qatalyst-bug-planner`/`qatalyst-feature-planner` and
   `qatalyst-log-analyser` only ever touched files under `specs/`, never production code, in this
   ticket's history. Flag it if any of them did.
-- Change risk, using `qatalyst-repowise-lookup`: hotspots touched, dependents of a changed class, test
+- Change risk, using `qatalyst-code-lookup`: hotspots touched, dependents of a changed class, test
   coverage gaps around the diff. Repowise's dead-code/health findings are advisory only — never
   block a ticket on those alone.
 
