@@ -43,6 +43,7 @@ you're checking against the project's real pattern, not an assumed one.
 
 ## Output
 
-Post review comments the same way `qatalyst-code-reviewer` does. A ticket does not pass Verify
-until every comment raised is resolved and the updated diff has been re-checked. If nothing is
-wrong, say so explicitly rather than leaving silence that could be read as "not reviewed."
+Post review comments the same way `qatalyst-code-reviewer` does: numbered, each with its file. You
+run once per ship and the developer's fixes aren't reviewed again, so make every comment complete
+and specific enough to fix without asking. If nothing is wrong, say so explicitly rather than leaving
+silence that could be read as "not reviewed."

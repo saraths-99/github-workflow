@@ -162,7 +162,7 @@ Running `/qatalyst-ticket-start` again picks up where the ticket is, worked out 
 | No `tasks.md` | Step 0.4, as normal |
 | `tasks.md`, but no task ticked and no ticket branch (see "Branches" in step 2) | Step 1's approval question, on the existing draft — don't re-plan |
 | A ticket branch, or any task ticked, and some tasks unticked | Step 4, from the first unticked task |
-| Every task ticked | Step 5, the commit question |
+| Every task ticked | Step 5, the ship step |
 
 **If the last chat broke midway.** `.logs/<ticket ID>/in-progress.json` exists only while a task
 or the commit step is running; a clean finish or a "Stop here" answer removes it. If it's there when
@@ -259,21 +259,16 @@ agent's reply, or from the file if the reply lacks it. If neither has it, say th
 and why, if known. This is the report's only guaranteed place in every IDE, Android Studio included,
 where the token report doesn't run. Then go on to step 5.
 
-## 5. Commit
+## 5. Ship
 
-Every time `qatalyst-developer` reports all tasks ticked (a re-run after a plan update counts, so
-does the first), ask two questions in one call: whether to commit now, and whether the developer has
-an idea for improving the workflow itself, so the way they'd do it could be adopted (see
-`qatalyst-ask-developer`). Deal with the idea first: on "I have an idea", append a line to
-`.logs/<ticket ID>/workflow-ideas.md` (git-ignored; create it if it isn't there) holding the UTC
-date, the ticket ID and their words as typed, then tell them the file's full path and that it stays
-on their machine, so it needs passing to whoever maintains this workflow repo. Don't act on the idea
-yourself, change any workflow file because of it, or send it anywhere. On "No idea", say nothing and
-create no file. Then the commit answer: on "commit it now", write `.logs/<ticket ID>/in-progress.json` as
-`{"step": "ship", "startedAt": "<UTC time>"}`, run the `qatalyst-ticket-ship` skill (which asks its
-own questions before committing, and never pushes or opens a PR), and delete the file when it finishes or is cancelled. On "stop here, I'll commit later", run the `qatalyst-commit-message` skill so they still leave with a commit title and message they can rework and use themselves, then say that `/qatalyst-ticket-ship` picks it up later and reuses an approved message.
-Resuming at "every task ticked" goes to the commit question alone: the idea question was asked when the
-tasks finished.
+As soon as `qatalyst-developer` reports every task ticked (a re-run after a plan update counts, so
+does the first), go straight on: don't ask whether to commit now. Write
+`.logs/<ticket ID>/in-progress.json` as `{"step": "ship", "startedAt": "<UTC time>"}`, run the
+`qatalyst-ticket-ship` skill, and delete the file when it finishes or is cancelled. Pass it the
+developer's report of its last build and test run, so the ship step doesn't build again for nothing.
+The ship step reviews once, says whether the workflow was successful, and then asks a single
+question before committing: commit, change the message, or cancel. It never pushes or opens a PR.
+Resuming at "every task ticked" goes straight to the ship step the same way.
 
 ## Sizing
 

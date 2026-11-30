@@ -80,6 +80,19 @@ the smallest targeted change with a named manual check, nothing speculative. The
 fixes the same way, `qatalyst-developer` builds only what the task says, and the code reviewer and the
 fix approver don't ask for a broader fix or tests the plan doesn't call for.
 
+**From the last task to the commit, quickly.** Once every task is ticked, `qatalyst-ticket-start`
+goes straight into `qatalyst-ticket-ship`, with no "commit now?" question. The ship step runs the code
+reviewer, the security and error-handling reviewers the changed files call for, and the fix approver
+once each, on the same diff; the developer fixes every comment and finding in one pass and builds and
+tests once; nothing is reviewed a second time (an earlier version looped review and fix up to 3
+rounds, which took about 35 minutes on one ticket). The developer's last build and test result is
+reused rather than built again. Before anything about the commit it says **Workflow outcome:
+Successful** (every task ticked, build and tests passing, every comment and finding fixed) or **Not
+successful** with each reason, and then asks one question: Commit (or Commit anyway), Change the
+message, or Cancel. The commit message is written without a question of its own, and the token
+dashboard isn't opened during the ship step. The "do you have an idea for the workflow?" question
+is gone.
+
 The flow ends at a local commit. `qatalyst-ticket-ship` never pushes, opens a pull request, reads a
 Pipelines run or moves the ticket; the developer pushes the branch and opens the PR. That keeps the
 Bitbucket side (API token, admin-enabled tools) out of this workflow entirely.
@@ -107,7 +120,7 @@ ticket-start status, not lookups made earlier by the planners or the log analyse
 This feature is in beta and runs in VS Code only. `qatalyst-ticket-start` checks which IDE it is in
 (VS Code has the `vscode/askQuestions` tool), runs `mark` only there, and tells the agents it hands
 off to "Token tracking: on" or "off"; while it's on, the orchestrator runs `token_tracker.py step` each time a
-sub-agent hands back, and `qatalyst-ticket-ship` shows the report once the review is done.
+sub-agent hands back, and `qatalyst-ticket-ship` runs `report --final` after the commit.
 Elsewhere nothing is created.
 
 `.github/token-tracker/scripts/token_tracker.py` reports how many tokens a ticket used, one row per
@@ -159,8 +172,8 @@ has `_1` and `_2`, and the dashboard can show what the resume cost. A run with n
 
 **Appended one agent at a time.** Each run file is built up as the ticket runs, not in one go
 at the end. Each time a sub-agent hands back (log analyser, planner, developer, each reviewer and
-approver, each review-fix run), the orchestrator (`qatalyst-ticket-start`, or `qatalyst-ticket-ship`
-in the review loop) runs `token_tracker.py step <ticket ID>`. It collects, finds the ticket's calls the
+approver, the review-fix run), the orchestrator (`qatalyst-ticket-start`, or `qatalyst-ticket-ship`
+in its review and fix pass) runs `token_tracker.py step <ticket ID>`. It collects, finds the ticket's calls the
 file doesn't hold yet (each call carries its `callId`), and appends them as new steps, one per agent in
 the order each first appears in that batch, with the time they were appended (`appendedAt`). Steps
 already in the file are never regrouped or moved, so the steps read as the order the agents ran in:
@@ -172,9 +185,9 @@ in the trace after its agent's step was appended goes into the next step rather 
 old one. A file from before this change (no `callId` on its calls) is written again from the start, once.
 
 `token_tracker.py report <ticket ID>` does the same append and then prints the summary: steps in the
-order appended, by agent, by model. `qatalyst-ticket-ship` runs it with `--open` once the review is
-done, and with `--final` after the commit, which stamps `endTime` and appends the build, test and commit
-calls as the last steps. A developer can run it any time. A price sheet given to a later `step` or
+order appended, by agent, by model. `qatalyst-ticket-ship` runs it once, with `--final` after the
+commit, which stamps `endTime` and appends the last calls; it doesn't open the dashboard, so the
+commit isn't held up. A developer can run it any time, with `--open` for the dashboard. A price sheet given to a later `step` or
 `report` also fills in the cost of an already-appended call that had none; nothing else in an appended
 step changes. A run file holds the ticket, its `run` number, executor and total cost, then `steps`
 in the order appended, each with its agent, `appendedAt` and calls: `callId`, fresh, cached and
@@ -280,7 +293,7 @@ it.
 |---|---|---|---|
 | Deep | Sonnet 5.5 | GPT-5.6 Sol → GPT-6.1 Sol | Set by `qatalyst-ticket` and the `/qatalyst-ticket-start`, `/log-analyser` and `/qatalyst-ticket-ship` prompts; pinned on `qatalyst-log-analyser` and `qatalyst-developer`. Unpinned, so they run on the chat's model: `qatalyst-bug-planner`, `qatalyst-feature-planner` |
 | Standard | Sonnet 5.5 → Sonnet 5 | GPT-6.1 Sol | `qatalyst-error-handling-reviewer`, `qatalyst-security-reviewer`; also the `/qatalyst-new-*` and `/qatalyst-room-migration` prompts |
-| Fast | Haiku 5.5 → Haiku 4.5 | GPT-6 Luna → GPT-5.6 Luna | `qatalyst-log-ticket-intake`, `qatalyst-code-reviewer` (it reads many files every round, and the fix approver checks the fix again after it) and every test writer: the router (`qatalyst-test-writer`) and the unit, BLE-protocol, androidTest, compatibility, security, interop, OTA, performance and chaos writers; also the `/qatalyst-write-tests` prompt |
+| Fast | Haiku 5.5 → Haiku 4.5 | GPT-6 Luna → GPT-5.6 Luna | `qatalyst-log-ticket-intake`, `qatalyst-code-reviewer` (it reads many files, and the fix approver judges the same diff on another model) and every test writer: the router (`qatalyst-test-writer`) and the unit, BLE-protocol, androidTest, compatibility, security, interop, OTA, performance and chaos writers; also the `/qatalyst-write-tests` prompt |
 | Judge | GPT-5.3-Codex | GPT-5.3-Codex | `qatalyst-fix-approver` only: the independent approval before a commit. The one place a Claude install uses a GPT model, so the check isn't the model family that wrote the fix. |
 | Judge fallback | GPT-6.1 Terra | GPT-6.1 Terra | `qatalyst-fix-approver-fallback` only, when the judge model is refused as costlier than the chat's |
 
@@ -334,7 +347,7 @@ by a skill of its own.
 |---|---|---|---|
 | `qatalyst-log-ticket-intake` | Reads the bug ticket's full text and pins the issue time and log attachment type; `qatalyst-log-analyser`'s own Intake step | read, search, atlassian-rovo/* | Read-only — writes nothing, never touches a log script |
 | `qatalyst-log-analyser` | Root-causes a bug ticket's logs with a suggested fix; the loop is its own procedure | read, edit, search, execute, agent, atlassian-rovo/*, repowise/* | Writes only `log-analysis.md`; runs only the three log scripts, in order |
-| `qatalyst-fix-approver` | Independent approval before a commit: judges whether the diff really fixes the ticket, on GPT-5.3-Codex | read, search, repowise/* | Read-only; returns `Verdict: APPROVED` or `NOT APPROVED` with numbered findings; the verdict gates `qatalyst-ticket-ship`'s commit |
+| `qatalyst-fix-approver` | Independent approval before a commit: judges whether the diff really fixes the ticket, on GPT-5.3-Codex | read, search, repowise/* | Read-only; returns `Verdict: APPROVED` or `NOT APPROVED` with numbered findings; runs once per ship on the same diff as the reviewers; its verdict feeds the workflow outcome |
 | `qatalyst-fix-approver-fallback` | The same independent approval on GPT-6.1 Terra ($1 / $5), run only when `qatalyst-fix-approver`'s model is refused as costlier than the chat's | read, search, repowise/* | Read-only; carries no procedure of its own, both use the `qatalyst-fix-approval` skill |
 | `qatalyst-bug-planner` | Writes `tasks.md` for a bug ticket, from `log-analysis.md`; mechanics live in the `qatalyst-plan-ticket` skill, including its fix check (already fixed, blocked, or ambiguous: ask whether to produce a fix) | read, edit, search, atlassian-rovo/*, repowise/* | Writes only `tasks.md`, to the same deterministic `specs/bug/<ticket ID>/` path `qatalyst-log-analyser` already used, and `.logs/<ticket ID>/no-fix.md` when the developer picks "Do not produce a fix" |
 | `qatalyst-feature-planner` | Writes `tasks.md` for a feature ticket; mechanics live in the `qatalyst-plan-ticket` skill, including its fix check | read, edit, search, atlassian-rovo/*, repowise/* | Writes only `tasks.md`, to the deterministic `specs/feature/<ticket ID>/` path — nothing to resolve or ask about — and `.logs/<ticket ID>/no-fix.md` when the developer picks "Do not produce a fix" |
@@ -350,8 +363,8 @@ by a skill of its own.
 | `qatalyst-performance-test-writer` | Performance/battery test plan | read, edit, search, repowise/* | Plan only — writes `test-plans/performance.md`, never code |
 | `qatalyst-chaos-test-writer` | Resilience/fault-injection test plan | read, edit, search, repowise/* | Plan only — writes `test-plans/chaos.md`, never code |
 | `qatalyst-code-reviewer` | Reviews diff vs. spec; checklist is its own procedure | read, search, agent, repowise/* | Read-only; checks the specs-only rule on every diff |
-| `qatalyst-security-reviewer` | Reviews sensitive-area diffs; checklist is its own procedure | read, search, repowise/* | Read-only; only runs when flagged by `qatalyst-code-reviewer` |
-| `qatalyst-error-handling-reviewer` | Reviews failure-handling in services/repos/BLE/API diffs; checklist is its own procedure | read, search, repowise/* | Read-only; only runs when flagged by `qatalyst-code-reviewer` |
+| `qatalyst-security-reviewer` | Reviews sensitive-area diffs; checklist is its own procedure | read, search, repowise/* | Read-only; runs once per ship when the changed files call for it (or the code reviewer flags it) |
+| `qatalyst-error-handling-reviewer` | Reviews failure-handling in services/repos/BLE/API diffs; checklist is its own procedure | read, search, repowise/* | Read-only; runs once per ship when the changed files call for it (or the code reviewer flags it) |
 
 Tool lists are the *mechanical* half of scope enforcement (Copilot can strip `edit` outright); the
 *written* half — "only these files," "only these commands" — lives in each agent's own blueprint.
@@ -459,7 +472,10 @@ Found by audit, not yet closed — listed here so they stay visible rather than 
    relies on the agent noticing. A run that hangs outright (model or tool never returns) can't
    report itself, and no timer or hook exists to do it; the developer's recovery is to stop the
    chat and run `/qatalyst-ticket-start` again. `qatalyst-test-writer` has no cap of its own.
-4. **"Resolved" is undefined** for review comments — unclear if a developer override counts.
+4. **Review fixes aren't re-reviewed** — the ship step reviews once and the developer fixes the
+   comments in one pass; whether a comment was fixed is the developer's word, checked only by the
+   build and tests. The outcome line says how many fixes weren't re-reviewed, and the commit
+   message lists any the developer didn't fix.
 5. **Ticket reclassified after `qatalyst-ticket-start` runs** — issue type is read once; a later
    feature→bug (or reverse) reclassification isn't re-checked.
 6. **Technically-passing-but-wrong-approach implementations** — `qatalyst-code-reviewer` checks
@@ -547,7 +563,7 @@ versus a convention this workflow invented for itself.
     │   ├── qatalyst-commit-message/SKILL.md           cross-cutting
     │   ├── qatalyst-write-tests/SKILL.md
     │   ├── qatalyst-ticket-start/SKILL.md
-    │   └── qatalyst-ticket-ship/SKILL.md              review, token report, commit message, build/tests, local commit
+    │   └── qatalyst-ticket-ship/SKILL.md              one review and fix pass, outcome, commit message, one question, local commit
     ├── prompts/
     │   ├── log-analyser.prompt.md
     │   ├── qatalyst-new-feature.prompt.md

@@ -39,6 +39,14 @@ reach (its blast radius), which areas outside the changed code could affect the 
 Repowise's index was used for it. Write it to
 `.logs/<ticket ID>/workflow-report.md` (git-ignored, like the token report), then tell the developer.
 
+**Small fix: the short report.** When the fix is small (see `qatalyst-plan-ticket`'s "Keep it
+simple"; `tasks.md` says so in What & why), do steps 1, 2 and 7 as written, but in step 3 find only
+the direct callers of each changed symbol, in the repo it lives in, with one lookup each. Skip
+steps 4, 5 and 6: write "Short report: small fix" in the Summary, leave out the "Related areas" and
+"Tests around the change" sections (unless `outside-app-note.md` exists, which is still copied), and
+give the Repowise section only its "Used for this report" line. A full report is one request away:
+the developer can ask for it.
+
 1. **Analysis passes (bug tickets).** Read the "Analysis passes" section of
    `specs/bug/<ticket ID>/log-analysis.md` and copy it: how many of the 5 allowed passes the log
    analysis took, a line per pass, and how it ended. Don't recount or reinterpret it. For a feature
@@ -117,13 +125,17 @@ Repowise's index was used for it. Write it to
    - Changed files in the index: N current, M stale, K not indexed
    - Not recorded here: lookups made earlier (planning, log analysis, tasks)
 
-   ## Review rounds
-   Added by `qatalyst-ticket-ship` after the review loop, not by this skill. Leave it out when you
-   write the report.
+   ## Review
+   Added by `qatalyst-ticket-ship` after its one review and fix pass, not by this skill. Leave it out
+   when you write the report.
 
    ## Independent approval
-   Added by `qatalyst-ticket-ship` after the review loop, not by this skill. Leave it out when you
-   write the report.
+   Added by `qatalyst-ticket-ship` after its one review and fix pass, not by this skill. Leave it out
+   when you write the report.
+
+   ## Outcome
+   Added by `qatalyst-ticket-ship`: Successful or Not successful, and why. Leave it out when you write
+   the report.
 
    ## Workflow checks
    Self-reported by the developer agent from what it was told and what its commands returned.

@@ -241,10 +241,8 @@ handing off to another, never by picking it yourself.
    workflow report. The workflow never sends it; you paste it to the right team.
 3. Creates the ticket branch (`bug/<ticket ID>-<slug>` for a bug, `feature/<ticket ID>-<slug>` for a feature) from the branch you pick (it asks), then asks before moving the ticket to In
    Progress. A bug never reuses an old `feature/` branch; it gets its own `bug/` branch.
-4. Runs `qatalyst-developer` through every task, then asks whether to commit now, and whether you have
-   an idea for improving the workflow itself; picking "Commit it now" runs the commit steps below in
-   the same chat. An idea you type is saved to `.logs/<ticket ID>/workflow-ideas.md` (git-ignored, on
-   your machine only): pass it on to whoever maintains the workflow repo.
+4. Runs `qatalyst-developer` through every task, then goes straight on to the commit steps below in
+   the same chat, without asking first.
    If a task stops moving (the same failure three times, or a build or test command silent for 10
    minutes), `qatalyst-developer` stops and asks what to do instead of carrying on; the same goes
    for a stuck build or test run at the commit step. A run that hangs outright (nothing comes back
@@ -255,15 +253,15 @@ handing off to another, never by picking it yourself.
 `/qatalyst-ticket-start <ticket ID>` again (in a new chat is fine). It works out where the ticket
 is from `tasks.md` and the ticket branch: an unapproved draft goes back to the approval question,
 a half-done ticket continues from the first unticked task, and a finished one goes to the commit
-question. Nothing is re-planned. If the last chat broke in the middle of a task (or of committing),
+steps. Nothing is re-planned. If the last chat broke in the middle of a task (or of committing),
 it tells you so — which task, when it started, how many files are changed — and asks whether to
 continue that task keeping its changes, restart it with the changes stashed, or stop.
 
 **One flow, no typing.** From the command (or the picker) to the local commit, the ticket runs as one flow.
 Wherever it stops for you, it asks a question with options to click — approve the plan, skip log
-analysis for a UI-only bug, commit now — using VS Code's `askQuestions` tool, `ask_questions` in
+analysis for a UI-only bug, commit — using VS Code's `askQuestions` tool, `ask_questions` in
 Android Studio, or `ask_user` in the Copilot CLI; the only answer you ever type is what to change when you ask for changes to
-`tasks.md`. Approving a terminal command (Allow / Allow all) is Copilot's own prompt. The
+`tasks.md`, and what to change in the commit message if you ask to. Approving a terminal command (Allow / Allow all) is Copilot's own prompt. The
 `qatalyst-ask-developer` skill holds every question and its options.
 
 **Models.** You don't pick a model, only a provider, once, when you install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop/README.md#2-one-time-setup)). With Claude,
@@ -296,53 +294,56 @@ Once the last task is ticked, `qatalyst-developer` writes a workflow report to
 its fix; then what changed, who depends on it across the repos (the blast radius), the change risk,
 and the tests around it, and the areas outside the changed code that could affect the fix: lock firmware,
 the other BLE stack, the backend, the platform, third-party SDKs. Each comes with its evidence and
-what to check or who to ask; where it is only a possibility it says so. It tells you whether Repowise's index was used for it, and which
+what to check or who to ask; where it is only a possibility it says so. For a small fix it writes a
+short report instead: what changed and its direct callers only (ask for the full one if you want it).
+It tells you whether Repowise's index was used for it, and which
 changed files the index had out of date (run `repowise update --working-tree`, then ask for the
-report again). Without Repowise it still writes the report from direct searches and says so. It then
-asks whether to commit now.
+report again). Without Repowise it still writes the report from direct searches and says so. It also
+reports its last build and test result, and the commit steps start straight away.
 
 ### Committing
 
-Runs as the last step of `/qatalyst-ticket-start` when you pick "Commit it now". If you picked
-"Stop here, I'll commit later", run it on its own with **`/qatalyst-ticket-ship`**. It makes a local
-commit and stops: it never pushes, opens a pull request, reads Pipelines or moves the ticket. You push
-the branch and open the PR yourself.
+Runs as the last step of `/qatalyst-ticket-start`, straight after the last task, or on its own with
+**`/qatalyst-ticket-ship`** (after a cancel, say). It makes a local commit and stops: it never pushes,
+opens a pull request, reads Pipelines or moves the ticket. You push the branch and open the PR
+yourself. It is built to be quick: everything runs once and it asks you one question.
 
 1. Confirms every task is ticked.
-2. Runs `qatalyst-code-reviewer` (and `qatalyst-security-reviewer`/`qatalyst-error-handling-reviewer`
-   for flagged diffs) against the spec. If a reviewer has comments, `qatalyst-developer` fixes them
-   and the reviewers run again, for up to 3 rounds; after that it asks you what to do. The rounds
-   are recorded in the workflow report's "Review rounds" section.
-   Once the reviewers pass, `qatalyst-fix-approver` gives a second opinion on a different model
-   (GPT-5.3-Codex, not the Claude model that wrote the fix): it reads the diff, `tasks.md`,
-   `log-analysis.md` and the workflow report, and answers APPROVED or NOT APPROVED with numbered
-   findings. A NOT APPROVED counts as a review round: the developer fixes the findings and the
-   reviewers and the approver run again, within the same 3 rounds. If the approver can't start (the
-   model isn't in your picker, or VS Code refuses it as costlier than the chat's model), the same check
-   runs on a cheaper GPT model (GPT-6.1 Terra, `qatalyst-fix-approver-fallback`); only if that can't
-   give an independent verdict either does it ask whether to continue without one. Committing without an approval needs your "commit anyway" and is
-   stated in the commit message.
-3. Once the review is done, shows the ticket's token usage (VS Code only; see below) and opens the
-   HTML report. It counts everything up to that point, one step per agent run in the order they ran;
-   the build, tests and commit are added as the last steps after the commit.
-4. Writes the commit title and message for each repo (the `qatalyst-commit-message` skill) and shows
-   them for you to rework: use it, make it shorter, add more detail, or change it with your own
-   words. It repeats until you pick "Use this message".
-5. Builds locally, then asks which tests to run: unit tests (the default), all tests including the
-   instrumented ones (needs an emulator or device), only this ticket's tests, or none. A failing
-   test stops the commit; skipping tests is allowed, and the commit message then says they weren't run.
-6. Asks once (commit, or cancel). It then sets `isLocalBuild=false` in `gradle.properties` in all five
-   repos (you keep it `true` while working), commits in each repo with the approved message, staging
-   only the ticket's files and its spec folder, and puts `isLocalBuild` back to `true` afterwards. It tells you the commit and the branch name, and that
-   nothing was pushed.
+2. **Reviews once.** `qatalyst-code-reviewer` runs against the spec, with
+   `qatalyst-security-reviewer`/`qatalyst-error-handling-reviewer` when the changed files call for
+   them, and `qatalyst-fix-approver` gives its second opinion on a different model (GPT-5.3-Codex, not
+   the Claude model that wrote the fix) on the same diff, without waiting for the reviewers. If the
+   approver can't start (the model isn't in your picker, or VS Code refuses it as costlier than the
+   chat's model), the same check runs on a cheaper GPT model (GPT-6.1 Terra,
+   `qatalyst-fix-approver-fallback`); if neither can give an independent verdict, that goes into the
+   outcome instead of a question.
+3. **Fixes once.** Every comment and finding goes to `qatalyst-developer` in one list; it fixes them
+   in one pass, builds, runs the unit tests, and says what it fixed and what it didn't. Nothing is
+   reviewed a second time. The workflow report's "Review" and "Independent approval" sections record
+   each comment and finding and whether it was fixed.
+4. **Builds and tests only if needed.** If the developer already built and ran the tests after its
+   last change, that result is used; otherwise it builds once and runs the unit tests of the changed
+   modules (just builds when the plan has no tests). It doesn't ask which tests to run.
+5. **Says the outcome**: **Workflow outcome: Successful** when every task is ticked, the build and the
+   tests pass, and every review comment and approver finding was fixed (or there were none);
+   otherwise **Not successful**, with each reason on its own line. Fixes that weren't re-reviewed are
+   mentioned. The workflow report gets an "Outcome" section with the same lines.
+6. **Asks once**, showing the outcome, each repo's commit title and message, and the files: Commit
+   ("Commit anyway" when it wasn't successful, and the message then says what's open), Change the
+   message (type what to change), or Cancel. On Commit it sets `isLocalBuild=false` in
+   `gradle.properties` in all five repos (you keep it `true` while working), commits in each repo,
+   staging only the ticket's files and its spec folder, and puts `isLocalBuild` back to `true`
+   afterwards. It tells you the commit and the branch name, and that nothing was pushed. Where token
+   tracking is on, it then adds the last calls to the ticket's run file; open the dashboard with
+   `report --open` when you want it.
 
 **Commit message.** The title is `<ticket ID> - <what the change does>` (72 characters or fewer, always
 starting with the ticket ID). The body gives the reason (the root cause for a
 bug), the changes grouped by task, and a line on tests. It is built only from the diff, `tasks.md`
 and `log-analysis.md`, and never holds a log excerpt, a secret or an AI sign-off line. It is saved
-to `.logs/<ticket ID>/commit-message.md` (git-ignored). If you pick "Stop here, I'll commit later" you
-still get the title and message to rework and copy for your own commit, and `/qatalyst-ticket-ship`
-reuses an approved one as long as the files haven't changed since.
+to `.logs/<ticket ID>/commit-message.md` (git-ignored). If you cancel at the commit question, the
+message stays there for you to copy for your own commit, and `/qatalyst-ticket-ship` reuses it as long
+as the files haven't changed since.
 
 ### Token usage per ticket (Beta — works in VS Code)
 
@@ -386,10 +387,9 @@ run's file as a new step. Nothing is shown or opened while that happens. Steps a
 agents ran in; an agent that ran twice has two steps. You can append by hand with
 `python3 .github/token-tracker/scripts/token_tracker.py step ABC-123`.
 
-**Seeing the usage:** `qatalyst-ticket-ship` shows the ticket's summary in chat once the review is
-done, so the figures count the whole ticket up to the commit, and opens the dashboard. After the
-commit it appends the build, test and commit calls as the last steps. To see a ticket's summary at any
-other time, run:
+**Seeing the usage:** after the commit, `qatalyst-ticket-ship` appends the last calls and says the
+ticket's total cost in one line. It doesn't open anything, so the commit isn't held up. To see a
+ticket's summary and the dashboard, run:
 
 ```bash
 python3 .github/token-tracker/scripts/token_tracker.py report ABC-123 --open

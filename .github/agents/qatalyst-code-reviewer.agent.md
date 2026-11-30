@@ -44,10 +44,15 @@ change, not you.
 
 ## Output
 
-Post review comments (what's wrong, where, and why) back to the developer. A ticket does not pass
-Verify until every comment is resolved and the updated diff has been re-checked.
+Post review comments (what's wrong, where, and why) back to the developer, numbered, each with its
+file. You run once per ship: the developer fixes your comments in one pass and nobody reviews the
+fixes again, so make every comment complete and specific enough to fix without asking, and leave
+out anything that isn't worth a fix. If nothing is wrong, say so explicitly.
 
 ## When to bring in `qatalyst-security-reviewer`
+
+`qatalyst-ticket-ship` usually starts the security and error-handling reviewers itself, from the
+changed files. Still flag the area when you see it, so it can start one it missed.
 
 Flag the ticket for `qatalyst-security-reviewer` if the diff touches tokens, SQLCipher, Tink, a BLE
 secure channel, or permissions — don't review those areas yourself even if you think you could.

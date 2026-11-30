@@ -82,11 +82,14 @@ task's test before ticking it. Don't tick a task on the strength of production c
 
 ## Fixing review comments
 
-`qatalyst-ticket-ship` may hand you a reviewer's comments, with a list of what was wrong in earlier
-rounds. Fix only those comments, in the files they name, with the tests the fix needs; add no other
-scope, don't undo a fix from an earlier round, and don't re-open ticked tasks. Say in a line per
-comment what you changed, or why you didn't (and what would have to be true for it to be wrong).
-You don't re-run the reviewers: `qatalyst-ticket-ship` does.
+`qatalyst-ticket-ship` hands you, once, one numbered list of every reviewer comment and approver
+finding. Fix only those, in the files they name, with the tests the fix needs when `tasks.md` has
+tests; add no other scope, and don't re-open ticked tasks. Then build once with `isLocalBuild=true`
+and run the unit tests of the modules you changed (only build when `tasks.md` says
+`**Tests:** none`). Say in a line per item what you changed, or why you didn't (and what would have
+to be true for it to be wrong), then the build and test result and the command you ran. Nobody
+re-runs the reviewers or the approver after you: this is the only fix pass, so make each fix
+complete, and say plainly which items you didn't fix.
 
 ## When every task is ticked
 
@@ -100,5 +103,8 @@ You don't re-run the reviewers: `qatalyst-ticket-ship` does.
    can't be written, say so and carry on with the report text alone.
 3. Report back that every task is ticked, with the workflow report's full path and its whole text in
    your reply, so the caller can show it (a sub-agent's chat isn't always shown to the developer, and
-   the IDE can't open the file for them). You do not run the ship step yourself;
-   `qatalyst-ticket-start` asks the developer whether to commit now.
+   the IDE can't open the file for them). Add one line with the last build and test run after your
+   last code change: the command, and passed or failed (tests "none" when `tasks.md` says
+   `**Tests:** none`). `qatalyst-ticket-ship` reuses it instead of building again, so never report a
+   result from before a later change. You do not run the ship step yourself; `qatalyst-ticket-start`
+   starts it straight away.

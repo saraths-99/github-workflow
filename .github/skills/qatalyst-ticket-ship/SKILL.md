@@ -1,12 +1,12 @@
 ---
 name: qatalyst-ticket-ship
 description: >
-  /qatalyst-ticket-ship. Finishes a ticket with a local commit: checks every
-  task is ticked, runs code-reviewer and security-reviewer/error-handling-reviewer
-  where flagged, shows the token report, settles the commit message with the
-  developer, runs the local build and tests, then asks once and commits the
-  ticket's changes in each repo touched. It never pushes, opens a pull request,
-  checks Pipelines or moves the ticket; the developer does those.
+  /qatalyst-ticket-ship. Finishes a ticket with a local commit, quickly: checks
+  every task is ticked, runs one review pass (code-reviewer, the flagged
+  security/error-handling reviewers and the independent fix approver) and one
+  fix pass, says whether the workflow was successful, then asks once and
+  commits the ticket's changes in each repo touched. It never pushes, opens a
+  pull request, checks Pipelines or moves the ticket; the developer does those.
 ---
 
 # qatalyst-ticket-ship
@@ -16,6 +16,10 @@ anything yourself, and you stop at the commit: nothing is pushed, no pull reques
 Pipelines run is read and the Jira ticket isn't moved. A ticket's diff can span more than one repo
 (see `architecture.md`'s module/repo map) — treat every step below as per-repo unless it says
 otherwise.
+
+**Keep it quick.** Every reviewer and the approver run once, the developer fixes what they found in
+one pass, and nothing is reviewed a second time. Don't build or test again when the developer has
+already done it on the final diff. Ask the developer one question, at the commit.
 
 ## Token steps
 
@@ -29,86 +33,83 @@ approver or `qatalyst-developer` hands back to you, run
 
 1. Confirm every task in `tasks.md` is ticked. If one isn't, stop and say which — don't commit a
    partial ticket.
-2. **Review, and fix what the review finds, for up to 3 rounds.** Run `qatalyst-code-reviewer`
-   against the full diff in every repo touched; run `qatalyst-security-reviewer` too if
-   `qatalyst-code-reviewer` flagged a sensitive area, and `qatalyst-error-handling-reviewer` too if it
-   flagged a layer where functions can fail. All must pass with no open comments, in every repo. The
-   code reviewer is a separate agent that starts from the diff, `tasks.md` and the context docs, not
-   from the developer's chat. It runs on the fast tier (Claude Haiku 5.5, or GPT-6 Luna on a GPT
-   install) to keep its many file reads cheap and quick; its independence comes from that fresh
-   context, and the independent fix approver after it checks the fix again on a different model.
-   Tell the reviewers to ignore a `gradle.properties` line that sets `isLocalBuild=true`: it is a local
-   building switch that step 7 resets to `false` before committing, not part of the change.
-   When a reviewer has open comments, that is a round (the first review is round 1):
-   1. Note the round: which reviewer, and each comment with its file and what was wrong.
-   2. Hand `qatalyst-developer` the exact comments of this round, plus every earlier round's list
-      under "what was wrong before", and tell it to fix only those, with the tests the fix needs, and
-      to add no other scope. It keeps to `tasks.md` and its own scope rules.
-   3. When it reports the fix, run the same reviewers again on the new diff, in every repo touched.
-   4. Pass with no open comments: run the independent approval below. Otherwise start the next round.
-   **Independent approval.** Once every reviewer passes, run `qatalyst-fix-approver` once, on its own
-   model (GPT-5.3-Codex), in every repo touched. If it can't start because VS Code refuses its model
-   as costlier than the chat's (or the model isn't available), run `qatalyst-fix-approver-fallback`
-   instead, the same check on the cheaper GPT-6.1 Terra, and say in one line that it did. Check the
-   `Model:` line of whichever answered: if it names a Claude model or the chat's own model (an agent
-   whose model isn't in the picker silently runs on its starter's), that is not an independent
-   check, so treat it as one that couldn't start. Give it each repo's unified diff and the paths of
-   `tasks.md`, `log-analysis.md` and `.logs/<ticket ID>/workflow-report.md`; give it nothing from the
-   developer's chat. `Verdict: APPROVED` goes on to step 3. `Verdict: NOT APPROVED` is a round like any
-   other, in the same count of 3: its numbered findings are the comments, `qatalyst-developer` fixes
-   them, and then the reviewers and the approver run again on the new diff. If neither approver can
-   give an independent verdict, say so and ask (see `qatalyst-ask-developer`): Continue without
-   independent approval (the commit message says so) · Stop here. Never treat a missing verdict as an approval.
-   After round 3 with comments or findings still open, stop. Show them and ask (see
-   `qatalyst-ask-developer`): I'll fix it by hand, then check again · Commit anyway, not approved
-   (the commit message says so) · Cancel. Never commit with open comments or without the approver's
-   APPROVED unless they pick "commit anyway" or "continue without independent approval".
-   When the loop ends, add a "Review rounds" section to `.logs/<ticket ID>/workflow-report.md`, one line
-   per round: the reviewer, the comments, and whether the fix cleared them, and how it ended (passed in
-   round N, or open after 3), and an "Independent approval" section: the verdict, the model that gave it
-   (and that the fallback ran, if it did), and the
-   findings and how each was cleared, or why it didn't run. If that file isn't there, say so and give the same lines in chat.
-3. **Show the token report**, now that the review is done and the diff is final. Only in VS Code,
-   when the ticket was marked (you were told "Token tracking: on", or `.logs/token-tracker/markers.jsonl`
-   has a line for this ticket), run
-   `python3 .github/token-tracker/scripts/token_tracker.py report <ticket ID> --open` and show the
-   summary it prints: the total tokens, the steps in the order they were appended, and the split by
-   agent and model. It appends anything the last step missed first, then starts the token dashboard
-   (`.github/token-tracker/serve_report.py`, in the background, on this machine only) if it isn't
-   running and opens it in the browser. The dashboard shows every ticket's runs added up, not just this
-   one. Pass on the URL it prints, or, where there's no display, the command it says to run. Say the build, tests
-   and commit aren't in it, and that running the command again afterwards adds them. If it fails or
-   finds no calls, say so in one line and carry on. Otherwise skip this step without comment and
-   create no files.
-4. **Settle the commit message.** Run the `qatalyst-commit-message` skill: it writes each repo's
-   commit title and message from the diff, shows them, and lets the developer rework them (shorter,
-   more detail, or their own wording) until they pick "Use this message". A message approved earlier
-   by `qatalyst-ticket-start`'s "commit later" path is reused if that repo's files haven't changed
-   since. If a later step changes the diff (a fix after a failed test, say), run the skill again
-   before step 6.
-5. Build locally with `isLocalBuild=true` (the developer has it set in each repo's `gradle.properties`
-   while working; if a repo doesn't, pass `-PisLocalBuild=true`), in every repo touched, then **ask the developer which
-   tests to run** (see `qatalyst-ask-developer`) and run them the same way, using the commands in
-   `project-context.md`'s "Build and test commands". If those are still marked TBD, say which
-   command you're about to run before running it. The options:
-   - **Unit tests** in every module touched (recommended).
-   - **All tests**: unit tests, then the instrumented (`androidTest`) tests. These need an emulator
-     or device; check one is connected first (`adb devices`), and if none is, say so and ask again
-     rather than skipping them.
-   - **Only this ticket's tests**: the test classes the diff added or changed, in their modules (leave
-     this option out when `tasks.md` says `**Tests:** none`: there are none).
-   - **Skip tests**: build only. Never report them as passing. Add the line "Tests were not run
-     locally." to each commit message and show the messages again with the same question as step 4.
+2. **Review once.** Pick the reviewers from the diff's changed files up front, so none waits for
+   another:
+   - `qatalyst-code-reviewer`, always.
+   - `qatalyst-security-reviewer` when the diff touches tokens, SQLCipher, Tink, a BLE secure channel
+     or permissions.
+   - `qatalyst-error-handling-reviewer` when the diff touches a service, repository, datasource, BLE
+     command or API call.
+   - `qatalyst-fix-approver`, the independent approval, on its own model (GPT-5.3-Codex). It doesn't
+     wait for the reviewers: it judges the same diff. If it can't start because VS Code refuses its
+     model as costlier than the chat's (or the model isn't available), run
+     `qatalyst-fix-approver-fallback` instead, the same check on the cheaper GPT-6.1 Terra, and say
+     in one line that it did. Check the `Model:` line of whichever answered: if it names a Claude
+     model or the chat's own model (an agent whose model isn't in the picker silently runs on its
+     starter's), that is not an independent check. If neither gives an independent verdict, don't
+     ask anything: note why for the outcome (step 5) and carry on. Never treat a missing verdict as
+     an approval.
 
-   Where a module's build ignores test failures (see `testing.instructions.md`), read its test
-   report instead of trusting the exit code. Plan-only tests (interop, OTA, performance, chaos) have
-   no Gradle task; they aren't part of this choice. If tests fail, show which and stop; don't commit.
-6. **Ask the developer once**, showing: the independent approval's verdict and the model that gave it, the approved commit title in each repo, the files that will
-   be committed in each, and the workflow report's summary (the analysis passes, the blast radius)
-   and its "Repowise:" line from `.logs/<ticket ID>/workflow-report.md`, giving its full path (if that
-   file isn't there, say so). Ask with options, per `qatalyst-ask-developer`: commit, or cancel. Do
-   nothing in step 7 until they pick "commit".
-7. On confirmation, **first set `isLocalBuild` to `false`**, then commit. While working, the developer
+   Start them together where the chat allows it, otherwise one after another; each runs **once**.
+   If the code reviewer flags a sensitive or failure-prone area whose reviewer you didn't start, run
+   that one too, once. Give each, per repo touched, the unified diff and the paths of `tasks.md`,
+   `log-analysis.md` (a bug) and `.logs/<ticket ID>/workflow-report.md`; give them nothing from the
+   developer's chat. Tell them to ignore a `gradle.properties` line that sets `isLocalBuild=true`: it
+   is a local building switch that step 8 resets to `false` before committing, not part of the change.
+   The code reviewer runs on the fast tier (Claude Haiku 5.5, or GPT-6 Luna on a GPT install); its
+   independence comes from its fresh context, and the approver's from its different model.
+
+   Put every open comment and approver finding into one numbered list: who raised it, the file, and
+   what is wrong. If the list is empty, go to step 4.
+3. **Fix once.** Hand `qatalyst-developer` the whole list in one go and tell it to fix only those,
+   in the files they name, with the tests the fix needs when `tasks.md` has tests, and to add no
+   other scope. It reports, per item, what it changed or why it didn't, and the result of the build
+   and tests it ran after the fix. **Don't run the reviewers or the approver again**: the fixes are
+   not re-reviewed, and the outcome (step 5) says so. Add a "Review" section to
+   `.logs/<ticket ID>/workflow-report.md`: each reviewer that ran, each comment, and fixed or not
+   fixed (the developer's word, not re-checked); and an "Independent approval" section: the verdict,
+   the model that gave it (and that the fallback ran, if it did), each finding and fixed or not, or
+   why no verdict was given. If that file isn't there, say so and give the same lines in chat.
+4. **Build and tests, only if needed.** Reuse the developer's result when it reported a passing build
+   (and passing tests, unless `tasks.md` says `**Tests:** none`) after its last code change in this
+   run: the report `qatalyst-ticket-start` passed on, or the fix pass's report in step 3. Otherwise
+   (the ship step was started on its own, the developer gave no result, or it reported a failure it
+   then fixed without building again), build once with `isLocalBuild=true` (the developer has it set
+   in each repo's `gradle.properties` while working; if a repo doesn't, pass `-PisLocalBuild=true`)
+   in every repo touched and run the unit tests of the modules the diff touches, or only build when
+   `tasks.md` says `**Tests:** none`. Use the commands in `project-context.md`'s "Build and test
+   commands"; if those are still marked TBD, say which command you're about to run. Where a module's
+   build ignores test failures (see `testing.instructions.md`), read its test report instead of
+   trusting the exit code. Don't ask which tests to run. A failure doesn't stop the step: it goes into
+   the outcome.
+5. **Say the outcome**, before anything about the commit, as its own line in chat:
+   **Workflow outcome: Successful** or **Workflow outcome: Not successful**. It is Successful only when
+   all of these hold:
+   - every task in `tasks.md` is ticked;
+   - the last build passed, in every repo touched;
+   - the tests passed, or `tasks.md` says `**Tests:** none`;
+   - every review comment from step 2 was fixed in step 3 (or there were none);
+   - the approver gave `Verdict: APPROVED`, or every finding it gave was fixed in step 3.
+
+   Otherwise it is Not successful. Under the line, list each reason, one per line, specific enough
+   to act on ("approver finding 2 not fixed: <what>", "unit tests failing in `:app`: <test>", "no
+   independent approval: GPT-5.3-Codex and GPT-6.1 Terra both refused"). For a Successful outcome
+   whose fixes weren't re-reviewed, add one line: "N review fixes were made and not re-reviewed".
+   Add an "Outcome" section with the same lines to `.logs/<ticket ID>/workflow-report.md`.
+6. **Write the commit message.** Run the `qatalyst-commit-message` skill: it writes each repo's
+   commit title and message from the diff and saves them, without a question of its own. A message
+   saved earlier is reused if that repo's files haven't changed since. When the outcome is Not
+   successful, the message says what's open (see that skill).
+7. **Ask the developer once**, showing: the outcome line and its reasons, each repo's commit title
+   and message in full, the files that will be committed in each, and the full path of
+   `.logs/<ticket ID>/workflow-report.md`. Ask with options, per `qatalyst-ask-developer`:
+   - **Commit** (worded **Commit anyway** when the outcome is Not successful).
+   - **Change the message** (needs text): apply what they typed, as `qatalyst-commit-message` says,
+     show the new message and ask this same question again.
+   - **Cancel**: commit nothing. Say the message is saved and `/qatalyst-ticket-ship` picks it up later.
+
+   Do nothing in step 8 until they pick "Commit" or "Commit anyway"; that answer approves the message.
+8. On confirmation, **first set `isLocalBuild` to `false`**, then commit. While working, the developer
    keeps `isLocalBuild=true` in `gradle.properties` in all five repos (the repository table in
    `architecture.md`); a commit must never carry it. For every one of the five, touched or not:
    1. Read the repo's `gradle.properties`. If it has an `isLocalBuild` line set to `true`, write
@@ -138,24 +139,27 @@ approver or `qatalyst-developer` hands back to you, run
 
    When continuing a commit that a broken chat left partway, check each repo first and skip the one
    whose latest commit already has the approved title.
-8. Only in VS Code, when the ticket was marked for token tracking (as in step 3), run
+9. Only in VS Code, when the ticket was marked for token tracking (see "Token steps"), run
    `python3 .github/token-tracker/scripts/token_tracker.py report <ticket ID> --final` (no `--open`):
-   it stamps the latest run's end time and appends the build, test and commit calls to that run's file
-   as the last steps. Say the file it names and the total cost it prints in one line. If it fails, say so in one line
-   and carry on.
-9. Say what was done and what wasn't: the commit's short hash and title in each repo, that **nothing
-   was pushed, no pull request was opened and the ticket wasn't moved**, the branch name in each
-   repo for the developer to push and open the pull request themselves, and that `isLocalBuild` was
-   `false` in what was committed and is back to `true` in the working copy of any repo where it was
-   (name them).
+   it stamps the latest run's end time and appends the last calls to that run's file. Say the file it
+   names and the total cost it prints in one line, and that
+   `python3 .github/token-tracker/scripts/token_tracker.py report <ticket ID> --open` opens the token
+   dashboard. If it fails, say so in one line and carry on.
+10. Say what was done and what wasn't: the outcome line again, the commit's short hash and title in
+    each repo, that **nothing was pushed, no pull request was opened and the ticket wasn't moved**,
+    the branch name in each repo for the developer to push and open the pull request themselves, and
+    that `isLocalBuild` was `false` in what was committed and is back to `true` in the working copy
+    of any repo where it was (name them).
 
 ## Rules
 
-- Never commit before the single confirmation in step 6 — one confirmation covers every repo, not one
-  ask per repo. The commit message is settled before it (step 4), with its own question.
-- Never commit with a message the developer hasn't approved.
+- Ask the developer one question in this skill: step 7's. One answer covers every repo, not one ask
+  per repo. (A build or test that goes quiet, below, is the only other reason to stop and ask.)
+- Never run a reviewer or the approver more than once per ship run, and never loop review and fix.
+- Never commit with a message the developer hasn't approved by picking "Commit" or "Commit anyway".
+- Never say the outcome is Successful when one of step 5's conditions doesn't hold.
 - Never commit `isLocalBuild=true` in any repo's `gradle.properties`, and never leave a repo's line
-  changed after the commit step: restore what step 7 recorded.
+  changed after the commit step: restore what step 8 recorded.
 - Never push, force-push, amend, open a pull request, read or wait on a Pipelines run, or transition
   the Jira ticket from this skill.
 - Never wait silently on a local build or a test run. If a build or test command has printed nothing

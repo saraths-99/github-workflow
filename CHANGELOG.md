@@ -10,6 +10,32 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.11.0] - 2026-11-30
+
+### Changed
+- From the last task to the commit is one quick pass. `qatalyst-ticket-start` goes straight into
+  `qatalyst-ticket-ship` once every task is ticked, without asking "commit now?". The ship step runs
+  `qatalyst-code-reviewer`, the security and error-handling reviewers the changed files call for, and
+  the fix approver once each, on the same diff; `qatalyst-developer` fixes every comment and finding in
+  one pass, then builds and runs the unit tests once. Nothing is reviewed a second time: the 3-round
+  review loop and its "still open after 3 rounds" question are gone, and so is the "continue without
+  independent approval" question (a missing verdict goes into the outcome).
+- The ship step says **Workflow outcome: Successful** or **Not successful**, with each reason, before
+  anything about the commit, and records it in the workflow report's new "Outcome" section.
+  Successful means every task ticked, build and tests passing, and every review comment and approver
+  finding fixed (or none raised).
+- One question before the commit: Commit ("Commit anyway" when not successful, and the message says
+  what's open), Change the message (type what to change), or Cancel. `qatalyst-commit-message`
+  writes the message without its own rework loop.
+- No second build or test run when the developer already built and tested after its last change;
+  `qatalyst-developer` now reports that result. When a build is needed, the ship step runs the unit
+  tests of the changed modules without asking which tests to run.
+- The ship step no longer opens the token dashboard; it only runs `report --final` after the commit.
+- A small fix gets a short workflow report (what changed and its direct callers only).
+
+### Removed
+- The "do you have an idea for the workflow?" question and `.logs/<ticket ID>/workflow-ideas.md`.
+
 ## [0.10.0] - 2026-11-30
 
 ### Changed

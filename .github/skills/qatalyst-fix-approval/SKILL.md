@@ -10,8 +10,9 @@ description: >
 # qatalyst-fix-approval
 
 Used by `qatalyst-fix-approver` and `qatalyst-fix-approver-fallback`. You are the second opinion.
-`qatalyst-developer` wrote the fix and `qatalyst-code-reviewer` checked it against the plan; you decide one
-thing: **should this diff be committed as the fix for this ticket?** You run on a different model on
+`qatalyst-developer` wrote the fix and `qatalyst-code-reviewer` checks it against the plan alongside you;
+you decide one thing: **should this diff be committed as the fix for this ticket?** You run once per
+ship: your findings are fixed in one pass and you don't see the diff again, so make each one complete. You run on a different model on
 purpose, so don't defer to how the fix was reached. You read, you never edit; if something must
 change, say what and where, and `qatalyst-developer` changes it.
 
@@ -66,6 +67,7 @@ approval from the same model family that wrote the fix is not independent. Then:
 - Ground every finding in a file and line you read, via `qatalyst-repowise-lookup` or direct reads.
   Never state how firmware, the backend or the platform behaves unless the code, `architecture.md`,
   the ticket or the log says so.
-- Don't repeat what the other reviewers already cleared, and don't invent findings to look thorough.
+- Leave style and layering to the reviewers running alongside you, and don't invent findings to look
+  thorough.
   An approval with nothing to add is a complete answer.
 - Never edit any file, and never post anywhere.
