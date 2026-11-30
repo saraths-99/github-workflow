@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASSA ABLOY · Qatalyst Workflow Report</title>
+<style>
+:root { --bg:#f6f7fb; --surface:#fff; --text:#161b33; --muted:#6a7290; --border:#e6e8f2; --grid:#e9ebf4;
+        --accent:#4f46e5; --accent-soft:#eceafd; --hero:#0d1033; --warn:#b4540a; --warn-bg:#fdf0e3; --shadow:0 1px 2px rgba(22,27,51,.04),0 4px 14px rgba(22,27,51,.04); }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0f1120; --surface:#181b30; --text:#eceef9; --muted:#9aa1c2; --border:#2a2e4a; --grid:#262a45;
+          --accent:#8b86f5; --accent-soft:#262a55; --hero:#070817; --warn:#f0a35e; --warn-bg:#3a2a1a; --shadow:none; }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { max-width:1240px; margin:0 auto; padding:26px 20px 60px; }
+.top { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; }
+.eyebrow { margin:0; font-size:11px; letter-spacing:.14em; font-weight:600; color:var(--accent); }
+h1 { margin:2px 0 2px; font-size:28px; font-weight:650; letter-spacing:-.01em; }
+.sub { margin:0; color:var(--muted); font-size:14px; }
+.controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+select, button, input { font:inherit; font-size:13px; color:var(--text); background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:7px 10px; }
+button { cursor:pointer; display:inline-flex; align-items:center; gap:6px; }
+button:hover:not(:disabled), select:hover { border-color:var(--accent); }
+button:disabled { opacity:.45; cursor:default; }
+.upd { font-size:12px; color:var(--muted); display:flex; align-items:center; gap:5px; }
+.upd i { width:7px; height:7px; border-radius:50%; background:#18b982; display:inline-block; }
+.hero { margin-top:20px; background:var(--hero); color:#fff; border-radius:16px; padding:22px 26px; display:grid; grid-template-columns:1fr 1.4fr; gap:24px; align-items:center; box-shadow:var(--shadow); }
+.hero .k { font-size:11px; letter-spacing:.14em; color:#8f95c9; font-weight:600; }
+.hero .big { font-size:54px; font-weight:700; line-height:1.05; margin-top:6px; }
+.hero .cap { color:#b9bfe6; font-size:13px; }
+.hero .dates { display:flex; justify-content:space-between; color:#8f95c9; font-size:12px; margin-bottom:4px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; margin-top:14px; }
+.kpi { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; display:flex; justify-content:space-between; align-items:flex-start; box-shadow:var(--shadow); }
+.kpi .l { font-size:11px; letter-spacing:.1em; font-weight:600; color:var(--muted); }
+.kpi .v { font-size:30px; font-weight:650; line-height:1.2; margin-top:4px; font-variant-numeric:tabular-nums; }
+.kpi .s { font-size:12px; color:var(--muted); }
+.ico { width:34px; height:34px; border-radius:9px; background:var(--accent-soft); color:var(--accent); display:grid; place-items:center; flex:none; }
+.ico svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.sec { margin:34px 0 12px; display:flex; align-items:baseline; gap:10px; border-left:3px solid var(--accent); padding-left:10px; }
+.sec h2 { margin:0; font-size:17px; font-weight:650; }
+.sec span { color:var(--muted); font-size:12px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; box-shadow:var(--shadow); padding:16px 18px; min-width:0; }
+.card h3 { margin:0; font-size:14.5px; font-weight:650; }
+.card .hint { margin:0 0 8px; color:var(--muted); font-size:12px; }
+.g2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(460px,1fr)); gap:14px; }
+.g21 { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:14px; }
+.stack { display:grid; gap:14px; }
+@media (max-width:900px) { .g21, .hero { grid-template-columns:1fr; } .g2 { grid-template-columns:1fr; } }
+.tw { overflow-x:auto; margin:0 -18px; padding:0 18px; }
+table { width:100%; border-collapse:collapse; font-size:13.5px; }
+th, td { padding:9px 10px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+th { font-size:11px; letter-spacing:.08em; color:var(--muted); font-weight:600; text-transform:uppercase; user-select:none; }
+th.s { cursor:pointer; } th.s:hover { color:var(--text); }
+tbody tr:last-child td { border-bottom:none; }
+.num { text-align:right; font-variant-numeric:tabular-nums; }
+.tid { color:var(--accent); font-weight:600; cursor:pointer; background:none; border:none; padding:0; }
+.tid:hover { text-decoration:underline; }
+.ttl { max-width:360px; overflow:hidden; text-overflow:ellipsis; }
+#retryTbl .ttl { max-width:170px; }
+.pager { display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:12px; font-size:12.5px; color:var(--muted); flex-wrap:wrap; }
+.pager div { display:flex; gap:8px; align-items:center; }
+.pill { font-size:11.5px; padding:1px 8px; border-radius:10px; background:var(--accent-soft); color:var(--accent); font-weight:600; }
+.share { display:flex; align-items:center; gap:8px; min-width:110px; }
+.bar { flex:1; height:7px; background:var(--accent-soft); border-radius:4px; overflow:hidden; }
+.bar span { display:block; height:100%; background:var(--accent); }
+.share em { font-style:normal; font-size:12px; color:var(--muted); min-width:38px; text-align:right; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:12px; color:var(--muted); margin:4px 0 6px; }
+.legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:baseline; }
+svg { display:block; width:100%; height:auto; overflow:visible; }
+svg text { fill:var(--muted); font-size:11px; font-family:inherit; }
+.empty { padding:22px 8px; color:var(--muted); text-align:center; }
+.problems { margin-top:26px; background:var(--warn-bg); color:var(--warn); border-radius:12px; padding:12px 16px; font-size:13.5px; }
+.problems ul { margin:6px 0 0; padding-left:20px; }
+dialog { width:min(1060px,96vw); max-height:92vh; border:1px solid var(--border); border-radius:16px; background:var(--bg); color:var(--text); padding:22px; }
+dialog::backdrop { background:rgba(8,10,30,.5); }
+.dhead { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+.dhead h3 { margin:0; font-size:21px; }
+.meta { color:var(--muted); font-size:13px; margin:3px 0 0; }
+dialog .kpis { margin:16px 0 8px; }
+dialog .share { min-width:90px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <p class="eyebrow">ASSA ABLOY · QATALYST</p>
+      <h1>Qatalyst Workflow Report</h1>
+      <p class="sub" id="sub">Loading…</p>
+    </div>
+    <div class="controls">
+      <select id="fRange">
+        <option value="7">Last 7 days</option><option value="30">Last 30 days</option>
+        <option value="90">Last 90 days</option><option value="all" selected>All time</option>
+      </select>
+      <select id="fExec"></select>
+      <select id="fType"></select>
+      <button id="refresh" type="button"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>Refresh</button>
+      <span class="upd"><i></i><span id="upd">Updated just now</span></span>
+    </div>
+  </div>
+
+  <section class="hero">
+    <div><div class="k">REPORTING PERIOD</div><div class="big" id="heroN">0</div><div class="cap" id="heroCap">Tickets</div></div>
+    <div><div class="dates"><span id="heroA"></span><span id="heroB"></span></div><div id="heroSpark"></div></div>
+  </section>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="sec"><h2>Tickets</h2><span>Every ticket, with cost, time and token usage</span></div>
+  <div class="card">
+    <div class="tw"><table id="tickets"></table></div>
+    <div class="pager"><span id="pgInfo"></span>
+      <div>Rows <select id="pgSize"><option>10</option><option>25</option><option>50</option></select>
+        <button id="pgPrev" type="button">Previous</button><span id="pgNum"></span><button id="pgNext" type="button">Next</button></div></div>
+  </div>
+
+  <div class="g21" style="margin-top:14px">
+    <div class="card"><h3>Tickets per day</h3><p class="hint">How many different tickets the workflow started on each day. <span id="tkNote"></span></p><div id="chTickets"></div></div>
+    <div class="card"><h3>Ticket type</h3><p class="hint">Share of tickets</p><div id="chType"></div></div>
+  </div>
+
+  <div class="sec"><h2>Workflow performance</h2><span>Where time and cost go across each run</span></div>
+  <div class="g2">
+    <div class="card"><h3>Ticket flow – time</h3><p class="hint">Minutes per workflow step, latest 10 tickets</p><div id="lgTime"></div><div id="chFlowTime"></div></div>
+    <div class="card"><h3>Ticket flow – cost</h3><p class="hint">USD per workflow step, latest 10 tickets</p><div id="lgCost"></div><div id="chFlowCost"></div></div>
+  </div>
+  <div class="stack" style="margin-top:14px">
+    <div class="card"><h3>Workflow funnel</h3><p class="hint">Average time per workflow step, in workflow order (first to last call; includes any waiting)</p><div id="chFunnel"></div></div>
+    <div class="card"><h3>Cost by step</h3><p class="hint">Which step costs the most across all tickets</p><div class="tw"><table id="stepTbl"></table></div></div>
+  </div>
+
+  <div class="sec"><h2>Cost &amp; usage</h2><span>Spend and token consumption</span></div>
+  <div class="g2">
+    <div class="card"><h3>Cost per day</h3><p class="hint">Money spent on model calls each day, in USD. <span id="costNote"></span></p><div id="chCost"></div></div>
+    <div class="card"><h3>Tokens per day</h3><p class="hint">Tokens processed each day, split by kind. <span id="tokNote"></span></p><div id="lgTok"></div><div id="chTok"></div></div>
+  </div>
+  <div class="g21" style="margin-top:14px">
+    <div class="card"><h3>Cost by model</h3><p class="hint">USD per model</p><div id="chModel"></div></div>
+    <div class="card"><h3>Models</h3><p class="hint">Calls and cache use</p><div class="tw"><table id="modelTbl"></table></div></div>
+  </div>
+
+  <div class="sec"><h2>People &amp; retries</h2><span>Who runs the workflow and what re-runs cost</span></div>
+  <div class="g2">
+    <div class="card"><h3>By executor</h3><p class="hint">Tickets, cost and tokens per person</p><div class="tw"><table id="execTbl"></table></div></div>
+    <div class="card"><h3>Tickets with more than one run</h3><p class="hint">Retry cost = everything after the first run</p><div class="tw"><table id="retryTbl"></table></div></div>
+  </div>
+
+  <div id="problems"></div>
+</main>
+<dialog id="dlg"><div id="dbody"></div></dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = v => (typeof v === "number" && isFinite(v)) ? v : 0;
+const fmtInt = n => Math.round(n).toLocaleString();
+const fmtTok = n => n >= 1e9 ? (n/1e9).toFixed(2)+"B" : n >= 1e6 ? (n/1e6).toFixed(2)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"k" : String(Math.round(n));
+const fmtCost = n => "$" + (n >= 100 ? n.toFixed(0) : n >= 1 ? n.toFixed(2) : n >= 0.01 ? n.toFixed(3) : n.toFixed(4));
+const fmtAxisCost = n => "$" + (n >= 10 ? n.toFixed(0) : n >= 1 ? n.toFixed(1) : String(+n.toFixed(3)));
+const fmtDur = s => { s = Math.round(s); if (s < 60) return s + "s"; const m = Math.floor(s/60);
+  if (m < 60) return m + "m" + (s%60 ? " " + (s%60) + "s" : ""); return Math.floor(m/60) + "h " + (m%60) + "m"; };
+const fmtDT = ms => new Date(ms).toLocaleString([], {year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"});
+const dayKey = ms => { const d = new Date(ms); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const addDays = (k, n) => { const [y,m,d] = k.split("-").map(Number); return dayKey(new Date(y, m-1, d+n).getTime()); };
+const trunc = (s, n) => s.length > n ? s.slice(0, n-1) + "…" : s;
+
+const OVERHEAD = "copilot-overhead";
+const OVERHEAD_RE = /^(title|progressMessages|backgroundTodoAgent|debugCommandIdentifier|copilotLanguageModelWrapper\/.*)$/;
+function stepKey(name) {
+  name = String(name ?? "unknown");
+  if (OVERHEAD_RE.test(name)) return OVERHEAD;
+  if (name.startsWith("tool/runSubagent-")) return name.slice("tool/runSubagent-".length) || name;
+  return name;
+}
+const PAL = ["#4f46e5","#14b8a6","#f5a524","#e8647a","#5b6b7b","#8b5cf6","#0ea5e9","#84cc16","#ec4899","#f97316","#06b6d4","#a8a29e"];
+
+// ---------- load + validate ----------
+function parseRun(file, d) {
+  if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("not a JSON object");
+  if (!d.ticketId || typeof d.ticketId !== "string") throw new Error("missing ticketId");
+  if (!Array.isArray(d.steps)) throw new Error("missing steps array");
+  const calls = [], steps = new Map();
+  d.steps.forEach((s, i) => {
+    if (!s || !Array.isArray(s.calls)) throw new Error("step " + (i+1) + " has no calls array");
+    s.calls.forEach((c, j) => {
+      const ms = Date.parse(c.timestamp);
+      if (isNaN(ms)) throw new Error("step " + (i+1) + " call " + (j+1) + ": bad timestamp");
+      const call = { step: stepKey(s.stepName ?? c.agentName), model: c.model || "unknown", ms,
+        input: num(c.inputTokens), cached: num(c.cachedInputTokens), write: num(c.cacheWriteTokens), output: num(c.outputTokens), cost: num(c.totalCost) };
+      call.tokens = call.input + call.cached + call.write + call.output;
+      calls.push(call);
+      let st = steps.get(call.step);
+      if (!st) steps.set(call.step, st = {name:call.step, calls:0, input:0, cached:0, write:0, output:0, tokens:0, cost:0, first:ms, last:ms});
+      st.calls++; st.input += call.input; st.cached += call.cached; st.write += call.write; st.output += call.output;
+      st.tokens += call.tokens; st.cost += call.cost; st.first = Math.min(st.first, ms); st.last = Math.max(st.last, ms);
+    });
+  });
+  if (!calls.length) throw new Error("no calls");
+  let minMs = Infinity, maxMs = -Infinity;
+  for (const c of calls) { if (c.ms < minMs) minMs = c.ms; if (c.ms > maxMs) maxMs = c.ms; }
+  const s0 = Date.parse(d.startTime), e0 = Date.parse(d.endTime);
+  const startMs = isNaN(s0) ? minMs : s0, endMs = isNaN(e0) ? maxMs : e0, ex = d.executor || {};
+  const sum = k => calls.reduce((a,c) => a + c[k], 0);
+  return { file, ticketId:d.ticketId, title:d.ticketTitle || "", type:d.ticketType || "Unknown", executor:ex.name || ex.email || "unknown",
+    startMs, endMs, open:isNaN(e0), durSec:Math.max(0,(endMs-startMs)/1000), calls, steps:[...steps.values()].sort((a,b)=>a.first-b.first),
+    cost:sum("cost"), tokens:sum("tokens"), input:sum("input"), cached:sum("cached"), write:sum("write"), output:sum("output") };
+}
+
+let ALL = [], PROBLEMS = [], LOADED = Date.now();
+async function load() {
+  ALL = []; PROBLEMS = [];
+  try {
+    const res = await fetch("/api/runs?t=" + Date.now(), {cache:"no-store"});
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    for (const item of await res.json()) {
+      if (item.error) { PROBLEMS.push({file:item.file, why:item.error}); continue; }
+      try { ALL.push(parseRun(item.file, item.data)); } catch (e) { PROBLEMS.push({file:item.file, why:e.message}); }
+    }
+  } catch (e) { PROBLEMS.push({file:"(server)", why:"Could not load data: " + e.message + ". Start the page with: python3 serve_report.py"}); }
+  LOADED = Date.now(); fillFilters(); render();
+}
+
+// ---------- filters ----------
+function fillFilters() {
+  const keep = {e:$("fExec").value, t:$("fType").value};
+  const execs = [...new Set(ALL.map(r => r.executor))].sort(), types = [...new Set(ALL.map(r => r.type))].sort();
+  $("fExec").innerHTML = '<option value="">All executors</option>' + execs.map(e => `<option>${esc(e)}</option>`).join("");
+  $("fType").innerHTML = '<option value="">All ticket types</option>' + types.map(e => `<option>${esc(e)}</option>`).join("");
+  if (execs.includes(keep.e)) $("fExec").value = keep.e; if (types.includes(keep.t)) $("fType").value = keep.t;
+}
+function filtered() {
+  const range = $("fRange").value, ex = $("fExec").value, ty = $("fType").value;
+  const since = range === "all" ? -Infinity : Date.now() - Number(range) * 864e5;
+  return ALL.filter(r => r.startMs >= since && (!ex || r.executor === ex) && (!ty || r.type === ty));
+}
+
+// ---------- aggregation ----------
+function groupTickets(runs) {
+  const m = new Map();
+  for (const r of runs) {
+    let t = m.get(r.ticketId);
+    if (!t) m.set(r.ticketId, t = {id:r.ticketId, title:r.title, type:r.type, executor:r.executor, runs:[], cost:0, tokens:0, durSec:0, startMs:r.startMs, lastMs:r.endMs});
+    t.runs.push(r); t.cost += r.cost; t.tokens += r.tokens; t.durSec += r.durSec;
+    t.startMs = Math.min(t.startMs, r.startMs); t.lastMs = Math.max(t.lastMs, r.endMs);
+    if (!t.title && r.title) t.title = r.title;
+  }
+  return [...m.values()];
+}
+function stepStats(runs) {   // per step: cost, tokens, calls, time, avg offset from run start
+  const m = new Map();
+  for (const r of runs) for (const s of r.steps) {
+    let a = m.get(s.name);
+    if (!a) m.set(s.name, a = {name:s.name, cost:0, tokens:0, calls:0, timeSum:0, runs:0, off:0, tickets:new Set()});
+    a.cost += s.cost; a.tokens += s.tokens; a.calls += s.calls; a.timeSum += (s.last - s.first)/1000; a.runs++;
+    a.off += (s.first - r.startMs); a.tickets.add(r.ticketId);
+  }
+  return [...m.values()].sort((a,b) => a.name === OVERHEAD ? 1 : b.name === OVERHEAD ? -1 : a.off/a.runs - b.off/b.runs);
+}
+function dayRange(runs) {
+  if (!runs.length) return [];
+  let lo = Infinity, hi = -Infinity;
+  for (const r of runs) { lo = Math.min(lo, r.startMs); for (const c of r.calls) hi = Math.max(hi, c.ms); }
+  const out = []; let k = dayKey(lo); const end = dayKey(hi);
+  for (let i = 0; i < 400 && k <= end; i++) { out.push(k); k = addDays(k, 1); }
+  return out;
+}
+
+// ---------- chart helpers (inline SVG) ----------
+function niceStep(max, ticks = 4) {
+  if (!(max > 0)) return 1;
+  const raw = max / ticks, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+}
+function legend(items) { return `<div class="legend">${items.map(([n,c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("")}</div>`; }
+function smoothPath(pts, base) {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || p2, t = .18;
+    const lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]);
+    const c1y = Math.max(lo, Math.min(hi, p1[1] + (p2[1]-p0[1])*t)), c2y = Math.max(lo, Math.min(hi, p2[1] - (p3[1]-p1[1])*t));
+    d += `C${(p1[0]+(p2[0]-p0[0])*t).toFixed(1)},${c1y.toFixed(1)} ${(p2[0]-(p3[0]-p1[0])*t).toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function lineChart(labels, series, fmt, H = 220, whole = false) {
+  if (!labels.length) return '<div class="empty">No data.</div>';
+  const W = 640, L = 52, R = 12, T = 10, B = 26, iw = W-L-R, ih = H-T-B;
+  const max = Math.max(...series.flatMap(s => s.vals), 0), step = whole ? Math.max(1, Math.ceil(niceStep(max))) : niceStep(max), top = Math.max(step * Math.ceil(max/step || 1), step);
+  const x = i => L + (labels.length === 1 ? iw/2 : iw * i / (labels.length-1)), y = v => T + ih - ih * v / top;
+  let g = "";
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${esc(fmt(v))}</text>`;
+  const every = Math.max(1, Math.ceil(labels.length / 8));
+  labels.forEach((l, i) => { if (i % every === 0) g += `<text x="${x(i)}" y="${H-8}" text-anchor="middle">${esc(l.slice(5))}</text>`; });
+  let body = "";
+  series.forEach((s, si) => {
+    const pts = s.vals.map((v, i) => [x(i), y(v)]);
+    if (labels.length > 1) {
+      const d = smoothPath(pts);
+      if (s.area) body += `<path d="${d}L${x(labels.length-1)},${y(0)}L${x(0)},${y(0)}Z" fill="${s.color}" opacity=".10"/>`;
+      body += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+    }
+    pts.forEach((p, i) => { if (s.vals[i] > 0 || labels.length === 1) body += `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${s.color}"><title>${esc(labels[i])} · ${esc(s.name)}: ${esc(fmt(s.vals[i]))}</title></circle>`; });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}">${g}${body}</svg>`;
+}
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const dayLabel = k => MONTHS[Number(k.slice(5,7)) - 1] + " " + Number(k.slice(8));
+// One column per day. Several series are stacked; the day's total is printed on top.
+function dayBars(labels, series, fmt, yTitle, whole = false, H = 250) {
+  if (!labels.length) return '<div class="empty">No data in this period.</div>';
+  const W = 640, L = 58, R = 12, T = 36, B = 38, iw = W-L-R, ih = H-T-B, n = labels.length;
+  const totals = labels.map((_, i) => series.reduce((a, s) => a + s.vals[i], 0));
+  const max = Math.max(...totals, 0), step = whole ? Math.max(1, Math.ceil(niceStep(max))) : niceStep(max);
+  const top = Math.max(step * Math.ceil(max/step || 1), step), y = v => T + ih - ih*v/top;
+  const slot = iw / n, bw = Math.min(54, slot*.62), every = Math.max(1, Math.ceil(n / 9)), showVals = n <= 16;
+  let g = `<text x="${L}" y="11" style="font-weight:600">${esc(yTitle)}</text>`;
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${esc(fmt(v))}</text>`;
+  labels.forEach((k, i) => {
+    const cx = L + slot*i + slot/2; let acc = 0;
+    series.forEach(s => { const v = s.vals[i]; if (v <= 0) return;
+      g += `<rect x="${(cx-bw/2).toFixed(1)}" y="${y(acc+v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(ih*v/top,1).toFixed(1)}" fill="${s.color}"><title>${esc(dayLabel(k))} · ${esc(s.name)}: ${esc(fmt(v))}</title></rect>`; acc += v; });
+    if (showVals && totals[i] > 0) g += `<text x="${cx}" y="${y(totals[i])-5}" text-anchor="middle" style="fill:var(--text);font-weight:600">${esc(fmt(totals[i]))}</text>`;
+    if (i % every === 0) g += `<text x="${cx}" y="${H-20}" text-anchor="middle">${esc(dayLabel(k))}</text>`;
+  });
+  g += `<text x="${L + iw/2}" y="${H-4}" text-anchor="middle">Day</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function stackedH(rows, keys, colors, fmt, unit) {
+  if (!rows.length) return '<div class="empty">No data.</div>';
+  const W = 640, L = 92, R = 14, rh = 32, T = 6, B = 28, H = T + rows.length*rh + B, iw = W-L-R;
+  const max = Math.max(...rows.map(r => keys.reduce((a,k) => a + (r.vals[k]||0), 0)), 0), step = niceStep(max, 5), top = Math.max(step * Math.ceil(max/step || 1), step);
+  let g = "";
+  for (let v = 0; v <= top + 1e-9; v += step) { const xx = L + iw*v/top; g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${H-B}" stroke="var(--grid)" stroke-dasharray="3 3"/><text x="${xx}" y="${H-12}" text-anchor="middle">${esc(fmt(v))}</text>`; }
+  let body = "";
+  rows.forEach((r, i) => {
+    const yy = T + i*rh + 5; let xx = L;
+    body += `<text x="${L-8}" y="${yy+11}" text-anchor="end">${esc(trunc(r.label, 13))}</text>`;
+    keys.forEach(k => { const v = r.vals[k] || 0; if (v <= 0) return; const w = iw*v/top;
+      body += `<rect x="${xx.toFixed(1)}" y="${yy}" width="${Math.max(w,1).toFixed(1)}" height="18" fill="${colors[k]}"><title>${esc(r.label)} · ${esc(k)}: ${esc(fmt(v))}</title></rect>`; xx += w; });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}">${g}${body}</svg>`;
+}
+function hbarGrad(items, fmt) {
+  if (!items.length) return '<div class="empty">No data.</div>';
+  const W = 900, L = 215, R = 20, rh = 34, T = 6, B = 26, H = T + items.length*rh + B, iw = W-L-R;
+  const max = Math.max(...items.map(i => i.v), 0), step = niceStep(max, 6), top = Math.max(step * Math.ceil(max/step || 1), step);
+  let g = `<defs><linearGradient id="gH" x1="0" x2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#9b94f7"/></linearGradient></defs>`;
+  for (let v = 0; v <= top + 1e-9; v += step) { const xx = L + iw*v/top; g += `<line x1="${xx}" x2="${xx}" y1="${T}" y2="${H-B}" stroke="var(--grid)" stroke-dasharray="3 3"/><text x="${xx}" y="${H-8}" text-anchor="middle">${esc(fmt(v))}</text>`; }
+  items.forEach((it, i) => { const yy = T + i*rh + 7, w = Math.max(iw*it.v/top, 2);
+    g += `<text x="${L-10}" y="${yy+11}" text-anchor="end">${esc(trunc(it.label, 34))}</text><rect x="${L}" y="${yy}" width="${w.toFixed(1)}" height="16" rx="4" fill="url(#gH)"><title>${esc(it.label)}: ${esc(it.tip || fmt(it.v))}</title></rect>`; });
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function cols(items, fmt, grad, H = 250) {
+  if (!items.length) return '<div class="empty">No data.</div>';
+  const W = 640, L = 52, R = 12, T = 10, B = 40, iw = W-L-R, ih = H-T-B;
+  const max = Math.max(...items.map(i => i.v), 0), step = niceStep(max), top = Math.max(step * Math.ceil(max/step || 1), step);
+  const y = v => T + ih - ih*v/top, slot = iw / items.length, bw = Math.min(70, slot*.55);
+  const id = "g" + Math.random().toString(36).slice(2, 7);
+  let g = `<defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${grad[0]}"/><stop offset="1" stop-color="${grad[1]}"/></linearGradient></defs>`;
+  for (let v = 0; v <= top + 1e-9; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${esc(fmt(v))}</text>`;
+  items.forEach((it, i) => { const cx = L + slot*i + slot/2;
+    g += `<rect x="${cx-bw/2}" y="${y(it.v)}" width="${bw}" height="${Math.max(ih*it.v/top,1)}" rx="4" fill="url(#${id})"><title>${esc(it.label)}: ${esc(it.tip || fmt(it.v))}</title></rect><text x="${cx}" y="${H-22}" text-anchor="middle">${esc(trunc(it.label, Math.max(8, Math.floor(slot/6.5))))}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function donut(items) {
+  if (!items.length) return '<div class="empty">No data.</div>';
+  const tot = items.reduce((a,i) => a + i.v, 0), R = 74, r = 48, C = 90;
+  let a0 = -Math.PI/2, paths = "";
+  items.forEach((it, i) => {
+    const a1 = a0 + 2*Math.PI*it.v/tot, big = a1 - a0 > Math.PI ? 1 : 0, col = PAL[i % PAL.length];
+    if (items.length === 1) paths += `<circle cx="${C}" cy="${C}" r="${(R+r)/2}" fill="none" stroke="${col}" stroke-width="${R-r}"><title>${esc(it.label)}: ${it.v}</title></circle>`;
+    else paths += `<path d="M${C+R*Math.cos(a0)},${C+R*Math.sin(a0)}A${R},${R} 0 ${big} 1 ${C+R*Math.cos(a1)},${C+R*Math.sin(a1)}L${C+r*Math.cos(a1)},${C+r*Math.sin(a1)}A${r},${r} 0 ${big} 0 ${C+r*Math.cos(a0)},${C+r*Math.sin(a0)}Z" fill="${col}"><title>${esc(it.label)}: ${it.v}</title></path>`;
+    a0 = a1;
+  });
+  return `<div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center"><svg viewBox="0 0 180 180" style="width:180px"> ${paths}<text x="${C}" y="${C+2}" text-anchor="middle" style="font-size:22px;font-weight:650;fill:var(--text)">${tot}</text><text x="${C}" y="${C+17}" text-anchor="middle">tickets</text></svg>
+    ${legend(items.map((it,i) => [`${it.label} (${it.v})`, PAL[i % PAL.length]]))}</div>`;
+}
+function setTable(id, head, rows, empty) {
+  $(id).innerHTML = rows.length ? `<thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody>` : `<tbody><tr><td class="empty">${empty}</td></tr></tbody>`;
+}
+const bar = (f, label) => `<div class="share"><div class="bar"><span style="width:${Math.max(0,Math.min(100,f*100)).toFixed(1)}%"></span></div><em>${label}</em></div>`;
+const ICONS = {
+  ticket:'<path d="M3 9a2 2 0 0 0 0 6v2a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-2a2 2 0 0 1 0-6V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M13 6v12" stroke-dasharray="2 2"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', dollar:'<circle cx="12" cy="12" r="9"/><path d="M14.5 9.2c-.4-.8-1.3-1.2-2.5-1.2-1.5 0-2.5.7-2.5 1.800 0 2.600 5 1.400 5 4 0 1.100-1 1.900-2.600 1.900-1.300 0-2.200-.5-2.600-1.300M12 6.500v1.500m0 8v1.500"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>'
+};
+const kpi = (l, v, s, ic) => `<div class="kpi"><div><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div><div class="ico"><svg viewBox="0 0 24 24">${ICONS[ic]}</svg></div></div>`;
+
+// ---------- render ----------
+let sortKey = "lastMs", sortDir = -1, page = 0, TICKETS = [];
+function render() {
+  const runs = filtered(); TICKETS = groupTickets(runs); page = 0;
+  const n = TICKETS.length, totCost = runs.reduce((a,r) => a + r.cost, 0), totTok = runs.reduce((a,r) => a + r.tokens, 0);
+  const cached = runs.reduce((a,r) => a + r.cached, 0), inAll = runs.reduce((a,r) => a + r.input + r.cached + r.write, 0);
+  $("sub").textContent = `${ALL.length} run file${ALL.length===1?"":"s"} loaded` + (PROBLEMS.length ? `, ${PROBLEMS.length} with problems` : "") + " · times in your local time · cost in USD";
+
+  const days = dayRange(runs), perDay = new Map(days.map(d => [d, {tickets:new Set(), cost:0, input:0, cached:0, write:0, output:0}]));
+  for (const r of runs) { perDay.get(dayKey(r.startMs))?.tickets.add(r.ticketId);
+    for (const c of r.calls) { const p = perDay.get(dayKey(c.ms)); if (!p) continue; p.cost += c.cost; p.input += c.input; p.cached += c.cached; p.write += c.write; p.output += c.output; } }
+  const tpd = days.map(d => perDay.get(d).tickets.size);
+
+  $("heroN").textContent = n; $("heroCap").textContent = n === 1 ? "Ticket in period" : "Tickets in period";
+  $("heroA").textContent = days[0] || ""; $("heroB").textContent = days[days.length-1] || "";
+  $("heroSpark").innerHTML = spark(tpd);
+  const avgDur = n ? TICKETS.reduce((a,t) => a + t.durSec, 0) / n : 0;
+  $("kpis").innerHTML = kpi("TICKETS", fmtInt(n), `${fmtInt(runs.length)} run${runs.length===1?"":"s"}`, "ticket")
+    + kpi("AVG TICKET RESOLUTION", n ? fmtDur(avgDur) : "–", "start to end of the workflow", "clock")
+    + kpi("TOTAL COST", fmtCost(totCost), n ? `${fmtCost(totCost/n)} per ticket` : "", "dollar")
+    + kpi("TOKENS", fmtTok(totTok), inAll ? `${(cached/inAll*100).toFixed(0)}% of input was cached` : "", "link");
+
+  renderTickets();
+  $("chTickets").innerHTML = dayBars(days, [{name:"Tickets", color:"#4f46e5", vals:tpd}], v => String(Math.round(v)), "Tickets started", true);
+  const peak = tpd.length ? Math.max(...tpd) : 0;
+  $("tkNote").textContent = n ? `${n} ticket${n===1?"":"s"} over ${days.length} day${days.length===1?"":"s"}; busiest day: ${peak} ticket${peak===1?"":"s"} (${dayLabel(days[tpd.indexOf(peak)])}).` : "";
+  const tc = new Map(); TICKETS.forEach(t => tc.set(t.type, (tc.get(t.type)||0) + 1));
+  $("chType").innerHTML = donut([...tc.entries()].sort((a,b) => b[1]-a[1]).map(([label,v]) => ({label,v})));
+
+  const st = stepStats(runs), colors = {}; st.forEach((s,i) => colors[s.name] = PAL[i % PAL.length]);
+  const latest = [...TICKETS].sort((a,b) => b.startMs - a.startMs).slice(0, 10).reverse();
+  const flow = (valFn, skipOverhead) => latest.map(t => { const vals = {};
+    for (const r of t.runs) for (const s of r.steps) { if (skipOverhead && s.name === OVERHEAD) continue; vals[s.name] = (vals[s.name]||0) + valFn(s); }
+    return {label:t.id, vals}; });
+  const tKeys = st.filter(s => s.name !== OVERHEAD).map(s => s.name);
+  $("lgTime").innerHTML = legend(tKeys.map(k => [k, colors[k]]));
+  $("chFlowTime").innerHTML = stackedH(flow(s => (s.last - s.first)/60000, true), tKeys, colors, v => String(+v.toFixed(v < 10 ? 1 : 0)));
+  $("lgCost").innerHTML = legend(st.map(s => [s.name, colors[s.name]]));
+  $("chFlowCost").innerHTML = stackedH(flow(s => s.cost, false), st.map(s => s.name), colors, fmtAxisCost);
+  const fun = st.filter(s => s.name !== OVERHEAD).map(s => ({label:s.name, v:s.timeSum/s.runs/60, tip:fmtDur(s.timeSum/s.runs)}));
+  $("chFunnel").innerHTML = hbarGrad(fun, v => String(+v.toFixed(v < 10 ? 1 : 0)) + "m");
+  const byCost = [...st].sort((a,b) => b.cost - a.cost);
+  setTable("stepTbl", `<th>Step</th><th>Share of cost</th><th class="num">Cost</th><th class="num">Tokens</th><th class="num">Calls</th><th class="num">Avg time / run</th><th class="num">Tickets</th>`,
+    byCost.map(a => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${colors[a.name]};margin-right:8px"></span>${esc(a.name)}</td><td>${bar(totCost ? a.cost/totCost : 0, totCost ? (a.cost/totCost*100).toFixed(1)+"%" : "–")}</td><td class="num">${fmtCost(a.cost)}</td><td class="num">${fmtTok(a.tokens)}</td><td class="num">${fmtInt(a.calls)}</td><td class="num">${a.name === OVERHEAD ? "–" : fmtDur(a.timeSum/a.runs)}</td><td class="num">${a.tickets.size}</td></tr>`), "No data.");
+
+  const dayCost = days.map(d => perDay.get(d).cost), peakC = dayCost.length ? Math.max(...dayCost) : 0;
+  $("chCost").innerHTML = dayBars(days, [{name:"Cost", color:"#4f46e5", vals:dayCost}], fmtAxisCost, "Cost (USD)");
+  $("costNote").textContent = days.length ? `Total ${fmtCost(totCost)}; most expensive day: ${fmtCost(peakC)} (${dayLabel(days[dayCost.indexOf(peakC)])}).` : "";
+  $("lgTok").innerHTML = legend([["New input (sent fresh to the model)","#4f46e5"],["Cached input (re-used context, billed cheaper)","#14b8a6"],["Output (generated by the model)","#f5a524"]]);
+  $("chTok").innerHTML = dayBars(days, [
+    {name:"New input", color:"#4f46e5", vals:days.map(d => perDay.get(d).input + perDay.get(d).write)},
+    {name:"Cached input", color:"#14b8a6", vals:days.map(d => perDay.get(d).cached)},
+    {name:"Output", color:"#f5a524", vals:days.map(d => perDay.get(d).output)}], fmtTok, "Tokens");
+  $("tokNote").textContent = totTok ? `Total ${fmtTok(totTok)} tokens; ${inAll ? (cached/inAll*100).toFixed(0) : 0}% of the input was served from cache.` : "";
+
+  const mm = new Map();
+  for (const r of runs) for (const c of r.calls) { let a = mm.get(c.model); if (!a) mm.set(c.model, a = {name:c.model, calls:0, tokens:0, cost:0, cached:0, inAll:0});
+    a.calls++; a.tokens += c.tokens; a.cost += c.cost; a.cached += c.cached; a.inAll += c.input + c.cached + c.write; }
+  const models = [...mm.values()].sort((a,b) => b.cost - a.cost);
+  $("chModel").innerHTML = cols(models.map(m => ({label:m.name, v:m.cost})), fmtAxisCost, ["#4f46e5","#9b94f7"]);
+  setTable("modelTbl", `<th>Model</th><th class="num">Calls</th><th class="num">Cost</th><th class="num">Cached</th>`,
+    models.map(a => `<tr><td>${esc(a.name)}</td><td class="num">${fmtInt(a.calls)}</td><td class="num">${fmtCost(a.cost)}</td><td class="num">${a.inAll ? (a.cached/a.inAll*100).toFixed(0)+"%" : "–"}</td></tr>`), "No data.");
+
+  const em = new Map();
+  for (const r of runs) { let a = em.get(r.executor); if (!a) em.set(r.executor, a = {name:r.executor, tickets:new Set(), tokens:0, cost:0}); a.tickets.add(r.ticketId); a.tokens += r.tokens; a.cost += r.cost; }
+  setTable("execTbl", `<th>Executor</th><th class="num">Tickets</th><th class="num">Cost</th><th class="num">Avg / ticket</th><th class="num">Tokens</th>`,
+    [...em.values()].sort((a,b) => b.cost - a.cost).map(a => `<tr><td>${esc(a.name)}</td><td class="num">${a.tickets.size}</td><td class="num">${fmtCost(a.cost)}</td><td class="num">${fmtCost(a.cost/a.tickets.size)}</td><td class="num">${fmtTok(a.tokens)}</td></tr>`), "No data.");
+  const rt = TICKETS.filter(t => t.runs.length > 1).sort((a,b) => b.runs.length - a.runs.length || b.cost - a.cost);
+  setTable("retryTbl", `<th>Ticket</th><th>Title</th><th class="num">Runs</th><th class="num">Total</th><th class="num">Retries</th>`,
+    rt.map(t => { const first = [...t.runs].sort((a,b) => a.startMs - b.startMs)[0];
+      return `<tr><td><button class="tid" data-id="${esc(t.id)}">${esc(t.id)}</button></td><td class="ttl" title="${esc(t.title)}">${esc(t.title)}</td><td class="num">${t.runs.length}</td><td class="num">${fmtCost(t.cost)}</td><td class="num">${fmtCost(t.cost - first.cost)}</td></tr>`; }),
+    "No ticket has more than one run.");
+  document.querySelectorAll("button.tid").forEach(b => b.onclick = () => openDetail(b.dataset.id));
+  $("problems").innerHTML = PROBLEMS.length ? `<div class="problems"><strong>Files with problems (${PROBLEMS.length})</strong><ul>${PROBLEMS.map(p => `<li>${esc(p.file)}: ${esc(p.why)}</li>`).join("")}</ul></div>` : "";
+}
+function spark(vals) {
+  if (!vals.length) return "";
+  const W = 600, H = 60, max = Math.max(...vals, 1), pts = vals.map((v,i) => [vals.length === 1 ? W/2 : W*i/(vals.length-1), H-6-(H-14)*v/max]);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:60px"><path d="${vals.length > 1 ? smoothPath(pts) : ""}" fill="none" stroke="#a9a4ff" stroke-width="2" vector-effect="non-scaling-stroke"/>${vals.length === 1 ? `<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="#a9a4ff"/>` : ""}</svg>`;
+}
+function renderTickets() {
+  const cols = [["id","Ticket"],["title","Title"],["type","Type"],["executor","Executor"],["runsN","Runs"],["durSec","Duration"],["cost","Cost"],["tokens","Tokens"],["lastMs","Last updated"]];
+  const val = (t,k) => k === "runsN" ? t.runs.length : t[k];
+  const rows = [...TICKETS].sort((a,b) => { const x = val(a,sortKey), y = val(b,sortKey); return (typeof x === "string" ? x.localeCompare(y) : x - y) * sortDir; });
+  const size = Number($("pgSize").value), pages = Math.max(1, Math.ceil(rows.length / size)); page = Math.min(page, pages - 1);
+  const slice = rows.slice(page * size, page * size + size);
+  const numK = ["runsN","durSec","cost","tokens"];
+  setTable("tickets", cols.map(([k,l]) => `<th class="s ${numK.includes(k) ? "num" : ""}" data-k="${k}">${l}${sortKey === k ? (sortDir > 0 ? " ↑" : " ↓") : ""}</th>`).join(""),
+    slice.map(t => `<tr><td><button class="tid" data-id="${esc(t.id)}">${esc(t.id)}</button></td><td class="ttl" title="${esc(t.title)}">${esc(t.title) || "–"}</td><td><span class="pill">${esc(t.type)}</span></td><td>${esc(t.executor)}</td><td class="num">${t.runs.length}</td><td class="num">${fmtDur(t.durSec)}</td><td class="num">${fmtCost(t.cost)}</td><td class="num">${fmtTok(t.tokens)}</td><td>${fmtDT(t.lastMs)}</td></tr>`), "No tickets match the filters.");
+  $("pgInfo").textContent = rows.length ? `Showing ${page*size+1}–${Math.min(rows.length, page*size+size)} of ${rows.length}` : "Showing 0 of 0";
+  $("pgNum").textContent = `Page ${page+1} of ${pages}`; $("pgPrev").disabled = page === 0; $("pgNext").disabled = page >= pages - 1;
+  $("tickets").querySelectorAll("th.s").forEach(th => th.onclick = () => { const k = th.dataset.k; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = ["id","title","type","executor"].includes(k) ? 1 : -1; } renderTickets(); });
+  $("tickets").querySelectorAll("button.tid").forEach(b => b.onclick = () => openDetail(b.dataset.id));
+}
+
+// ---------- ticket detail ----------
+function openDetail(id) {
+  const t = TICKETS.find(x => x.id === id); if (!t) return;
+  const m = new Map();
+  for (const r of t.runs) for (const s of r.steps) { let a = m.get(s.name); if (!a) m.set(s.name, a = {name:s.name, calls:0, input:0, cached:0, write:0, output:0, cost:0, time:0, first:s.first});
+    a.calls += s.calls; a.input += s.input; a.cached += s.cached; a.write += s.write; a.output += s.output; a.cost += s.cost; a.time += (s.last - s.first)/1000; a.first = Math.min(a.first, s.first); }
+  const steps = [...m.values()].sort((a,b) => a.first - b.first), maxCost = Math.max(...steps.map(s => s.cost), 0) || 1;
+  const runsHtml = t.runs.length > 1
+    ? `<p class="meta">${t.runs.length} runs: ` + [...t.runs].sort((a,b) => a.startMs - b.startMs).map(r => `${fmtDT(r.startMs)} (${fmtCost(r.cost)}, ${fmtDur(r.durSec)}${r.open ? ", no end time" : ""})`).join(" · ") + "</p>"
+    : (t.runs[0].open ? '<p class="meta">No end time recorded: the run is still going or was interrupted (duration uses the last call).</p>' : "");
+  $("dbody").innerHTML = `<div class="dhead"><div><h3>${esc(t.id)} <span class="pill">${esc(t.type)}</span></h3><p class="meta">${esc(t.title)}</p><p class="meta">Executor: ${esc(t.executor)} · Started ${fmtDT(t.startMs)}</p></div><button type="button" id="dclose">Close</button></div>
+    <div class="kpis">${kpi("COST", fmtCost(t.cost), "", "dollar")}${kpi("TOKENS", fmtTok(t.tokens), "", "link")}${kpi("DURATION", fmtDur(t.durSec), "", "clock")}${kpi("RUNS", t.runs.length, "", "ticket")}</div>${runsHtml}
+    <div class="sec"><h2>Steps in workflow order</h2></div>
+    <div class="card"><div class="tw"><table><thead><tr><th>Step</th><th>Share of cost</th><th class="num">Cost</th><th class="num">Calls</th><th class="num">Input</th><th class="num">Cached</th><th class="num">Cache write</th><th class="num">Output</th><th class="num">Time</th></tr></thead><tbody>
+    ${steps.map(s => `<tr><td>${esc(s.name)}</td><td>${bar(s.cost/maxCost, t.cost ? (s.cost/t.cost*100).toFixed(1)+"%" : "–")}</td><td class="num">${fmtCost(s.cost)}</td><td class="num">${fmtInt(s.calls)}</td><td class="num">${fmtTok(s.input)}</td><td class="num">${fmtTok(s.cached)}</td><td class="num">${fmtTok(s.write)}</td><td class="num">${fmtTok(s.output)}</td><td class="num">${s.name === OVERHEAD ? "–" : fmtDur(s.time)}</td></tr>`).join("")}
+    </tbody></table></div></div>`;
+  $("dclose").onclick = () => $("dlg").close(); $("dlg").showModal();
+}
+
+// ---------- wiring ----------
+["fRange","fExec","fType"].forEach(id => $(id).addEventListener("change", render));
+$("pgSize").addEventListener("change", () => { page = 0; renderTickets(); });
+$("pgPrev").addEventListener("click", () => { page--; renderTickets(); });
+$("pgNext").addEventListener("click", () => { page++; renderTickets(); });
+$("refresh").addEventListener("click", load);
+$("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
+setInterval(() => { const s = Math.round((Date.now() - LOADED) / 1000); $("upd").textContent = "Updated " + (s < 5 ? "just now" : s < 60 ? s + "s ago" : Math.floor(s/60) + "m ago"); }, 5000);
+load();
+</script>
+</body>
+</html>

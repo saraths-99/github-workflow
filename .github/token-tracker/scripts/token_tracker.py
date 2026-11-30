@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
 """Per-ticket Copilot token usage, read from Copilot's own local traces.
 
-  token_tracker.py mark <ticket ID>     record that work on a ticket starts now
+  token_tracker.py mark <ticket ID>     record that a run of the workflow on a ticket starts now
   token_tracker.py collect              copy new model calls from Copilot's traces into .logs/
   token_tracker.py meta <ticket ID> [--title T] [--type TYPE]
                                         remember the ticket's title and Jira type for the report
+  token_tracker.py step <ticket ID> [--prices SHEET.xlsx]
+                                        collect, then append the ticket's calls that aren't in its
+                                        run files yet as new steps (one per agent); prints one line
   token_tracker.py report <ticket ID> [--open] [--final] [--prices SHEET.xlsx]
-                                        collect, then write that ticket's usage report
-                                        (.html, .json); --open shows the HTML page; --final
-                                        stamps the ticket's end time; --prices is a model price
-                                        sheet used only for calls Copilot gave no cost for
+                                        the same append, then print the summary; --open starts the
+                                        dashboard (serve_report.py) and opens it; --final stamps the
+                                        latest run's end time; --prices is a model price sheet used
+                                        only for calls Copilot gave no cost for
+
+Output: .logs/token-tracker/ticket_report/<ticket ID>_<run>.json, one file per run. A run starts at each
+`mark` for the ticket (qatalyst-ticket-start marks when it starts or resumes one), so a resumed ticket has
+a second file; calls linked only by the branch name go to the run whose mark came last before them, or
+run 1. A file only grows: a step, once appended, is never regrouped or moved, so the steps read as the
+order the agents ran in (the workflow runs `step` each time a sub-agent hands back). The dashboard,
+../serve_report.py with ../Report.html, adds up every file in that folder.
 
 Sources: VS Code Copilot Chat's local trace database (agent-traces.db, enabled by the
 `github.copilot.chat.otel.dbSpanExporter.enabled` setting) and the Copilot CLI's JSON-lines trace
@@ -17,15 +27,17 @@ file, if one is present. Meant for VS Code only; the workflow runs it nowhere el
 Standard library only.
 """
 import argparse
-import html
 import json
 import os
 import re
 import shutil
+import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -48,6 +60,8 @@ ATTR_CACHE_WRITE = "gen_ai.usage.cache_creation.input_tokens"
 # Copilot's own cost for the call, in billionths of an AI credit (1 AI credit = $0.01).
 ATTR_NANO_AIU = "copilot_chat.copilot_usage_nano_aiu"
 META_FILE = "tickets.json"
+REPORT_DIR = "ticket_report"
+DASHBOARD_PORT = 8765
 USD_PER_CREDIT = 0.01
 
 
@@ -438,7 +452,14 @@ def _branch_matches(branch, ticket):
 def calls_for_ticket(calls, markers, ticket):
     """A chat belongs to a ticket if a marker for it was written while that chat was active (split at each
     marker when one chat covers several tickets), or, with no marker in that chat, if any of its turns ran
-    on a branch named for the ticket."""
+    on a branch named for the ticket. Each call comes back as a copy with its `run`: the number of the
+    ticket's marker that owns it, or for a branch-linked chat the number of the ticket's markers written
+    before the call (at least 1)."""
+    own = sorted((m for m in markers if m["ticketId"].upper() == ticket.upper()), key=lambda m: m["timestamp_ms"])
+
+    def run_by_time(ts):
+        return max(1, sum(m["timestamp_ms"] <= ts for m in own))
+
     sessions = {}
     for c in calls:
         sessions.setdefault(c["session"], []).append(c)
@@ -457,9 +478,10 @@ def calls_for_ticket(calls, markers, ticket):
                     if m["timestamp_ms"] <= c["timestamp_ms"]:
                         owner = m
                 if owner["ticketId"].upper() == ticket.upper():
-                    picked.append(c)
+                    run = next((i for i, m in enumerate(own, 1) if m is owner), run_by_time(c["timestamp_ms"]))
+                    picked.append(dict(c, run=run))
         elif any(_branch_matches(c.get("branch"), ticket) for c in session_calls):
-            picked.extend(session_calls)
+            picked.extend(dict(c, run=run_by_time(c["timestamp_ms"])) for c in session_calls)
     return sorted(picked, key=lambda c: (c["timestamp_ms"], c["id"]))
 
 
@@ -479,157 +501,83 @@ def _table(headers, rows):
     return "\n".join(out)
 
 
-HTML_STYLE = """
-:root { --bg:#f7f7f5; --surface:#fff; --text:#1f1f1d; --muted:#6b6a65; --border:#e4e3de;
-        --accent:#4b5bd6; --accent-soft:#e3e6fb; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#1b1b1a; --surface:#252523; --text:#ecebe6; --muted:#a3a29b; --border:#3a3936;
-          --accent:#8c98f0; --accent-soft:#2f3359; }
-}
-* { box-sizing: border-box; }
-body { margin:0; background:var(--bg); color:var(--text);
-       font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-main { max-width:980px; margin:0 auto; padding:32px 16px 48px; }
-.eyebrow { margin:0; color:var(--muted); font-size:13px; letter-spacing:.02em; }
-h1 { margin:2px 0 4px; font-size:28px; font-weight:600; }
-h2 { margin:32px 0 10px; font-size:17px; font-weight:600; }
-.meta { margin:0; color:var(--muted); font-size:14px; }
-.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:24px; }
-.tile, .card { background:var(--surface); border:1px solid var(--border); border-radius:10px; }
-.tile { padding:14px 16px; }
-.tile .label { color:var(--muted); font-size:13px; }
-.tile .value { font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; }
-.card { overflow-x:auto; }
-table { width:100%; border-collapse:collapse; font-size:14px; }
-th, td { padding:9px 14px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
-th { color:var(--muted); font-weight:500; font-size:13px; }
-tr:last-child td { border-bottom:none; }
-.num { text-align:right; font-variant-numeric:tabular-nums; }
-.share { display:flex; align-items:center; gap:10px; min-width:170px; }
-.bar { flex:1; height:8px; background:var(--accent-soft); border-radius:4px; overflow:hidden; }
-.bar span { display:block; height:100%; background:var(--accent); }
-.share .pct { width:48px; text-align:right; font-variant-numeric:tabular-nums; color:var(--muted); }
-@media (max-width:600px) { .bar { display:none; } .share { min-width:0; } }
-.empty { padding:20px; color:var(--muted); }
-footer { margin-top:28px; color:var(--muted); font-size:13px; }
-code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; }
-"""
+def browser_opener():
+    """The OS's own command for opening a URL, or None where there's no local display to show it on."""
+    if os.environ.get("SSH_CONNECTION"):
+        return None
+    if sys.platform == "darwin":
+        return ["open"]
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) or not shutil.which("xdg-open"):
+        return None
+    return ["xdg-open"]
 
 
-def render_html(summary, sources):
-    """Static page from the same data as token-usage.json; every value is escaped, and there are no scripts."""
-    e = html.escape
-    ticket, totals, calls = summary["ticketId"], summary["totals"], summary["calls"]
-    grand = max(totals["totalTokens"], 1)
-
-    def share_cell(tokens):
-        pct = tokens * 100 / grand
-        return (f'<td><div class="share"><div class="bar"><span style="width:{pct:.1f}%"></span></div>'
-                f'<span class="pct">{pct:.1f}%</span></div></td>')
-
-    def readable(ts):
-        return ts.replace("T", " ").replace("Z", " UTC")
-
-    by_model = {}
-    for c in calls:
-        m = by_model.setdefault(c["model"], {"calls": 0, "inputTokens": 0, "outputTokens": 0, "cost": 0.0})
-        m["calls"] += 1
-        m["inputTokens"] += c["inputTokens"]
-        m["outputTokens"] += c["outputTokens"]
-        m["cost"] += c["cost"] or 0.0
-
-    def money(x):
-        return "n/a" if x is None else f"${x:,.4f}"
-
-    parts = [
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        f"<title>Token usage: {e(ticket)}</title><style>{HTML_STYLE}</style></head><body><main>",
-        f'<p class="eyebrow">Copilot token usage</p><h1>{e(ticket)}</h1>',
-    ]
-    if not calls:
-        parts += [
-            '<p class="meta">No model calls found for this ticket.</p>',
-            '<div class="card" style="margin-top:24px"><p class="empty">Either tracing wasn\'t on while it was worked '
-            f"on, or none of its chats could be linked to it: a chat is linked when "
-            f"<code>token_tracker.py mark {e(ticket)}</code> ran during it, or when one of its turns ran on a branch "
-            f"named for {e(ticket)}.</p></div>",
-        ]
-    else:
-        parts += [
-            f'<p class="meta">{e(readable(calls[0]["timestamp"]))} to {e(readable(calls[-1]["timestamp"]))}'
-            f" · from {e(', '.join(sources))}</p>",
-            '<section class="tiles">',
-        ]
-        for label, value in (("Total tokens", f"{totals['totalTokens']:,}"), ("Input tokens", f"{totals['inputTokens']:,}"),
-                             ("Output tokens", f"{totals['outputTokens']:,}"), ("Model calls", f"{totals['calls']:,}"),
-                             ("Cost (USD)", money(totals["cost"])),
-                             ("AI credits", f"{totals['cost'] / USD_PER_CREDIT:,.2f}")):
-            parts.append(f'<div class="tile"><div class="label">{label}</div><div class="value">{value}</div></div>')
-        parts += [
-            "</section>",
-            '<h2>By agent</h2><div class="card"><table><thead><tr><th>Agent</th><th>Share of tokens</th>'
-            '<th class="num">Calls</th><th class="num">Input</th><th class="num">Output</th><th class="num">Total</th>'
-            '<th class="num">Cost (USD)</th></tr></thead><tbody>',
-        ]
-        for a in summary["byAgent"]:
-            parts.append(
-                f'<tr><td>{e(a["agentName"])}</td>{share_cell(a["totalTokens"])}<td class="num">{a["calls"]:,}</td>'
-                f'<td class="num">{a["inputTokens"]:,}</td><td class="num">{a["outputTokens"]:,}</td>'
-                f'<td class="num">{a["totalTokens"]:,}</td><td class="num">{money(a["cost"])}</td></tr>'
-            )
-        parts.append(
-            '</tbody></table></div><h2>By model</h2><div class="card"><table><thead><tr><th>Model</th>'
-            '<th>Share of tokens</th><th class="num">Calls</th><th class="num">Input</th><th class="num">Output</th>'
-            '<th class="num">Cost (USD)</th></tr></thead><tbody>'
-        )
-        for model, m in sorted(by_model.items(), key=lambda kv: (-(kv[1]["inputTokens"] + kv[1]["outputTokens"]), kv[0])):
-            parts.append(
-                f'<tr><td>{e(model)}</td>{share_cell(m["inputTokens"] + m["outputTokens"])}'
-                f'<td class="num">{m["calls"]:,}</td><td class="num">{m["inputTokens"]:,}</td>'
-                f'<td class="num">{m["outputTokens"]:,}</td><td class="num">{money(m["cost"])}</td></tr>'
-            )
-        parts.append(
-            '</tbody></table></div><h2>Every model call</h2><div class="card"><table><thead><tr><th>Time</th>'
-            '<th>Agent</th><th>Model</th><th class="num">Input</th><th class="num">Cached</th>'
-            '<th class="num">Output</th><th class="num">Cost (USD)</th></tr></thead><tbody>'
-        )
-        for c in calls:
-            parts.append(
-                f'<tr><td>{e(readable(c["timestamp"]))}</td><td>{e(c["agentName"])}</td><td>{e(c["model"])}</td>'
-                f'<td class="num">{c["inputTokens"]:,}</td>'
-                f'<td class="num">{"n/a" if c.get("cachedInputTokens") is None else format(c["cachedInputTokens"], ",")}</td>'
-                f'<td class="num">{c["outputTokens"]:,}</td><td class="num">{money(c["cost"])}</td></tr>'
-            )
-        parts += [
-            "</tbody></table></div>",
-            "<footer>Skills make no model calls of their own: a skill's text is counted in the input "
-            "tokens of the agent that loaded it. Input includes the cached tokens. Cost is Copilot's own figure "
-            "for each call where it recorded one. Same data as "
-            "<code>token-usage.json</code> in this folder.</footer>",
-        ]
-    parts.append("</main></body></html>\n")
-    return "".join(parts)
-
-
-def open_in_browser(path):
-    """Opens the page with the OS's own handler; returns False where there's no local display to show it on."""
+def open_in_browser(target):
+    opener = browser_opener()
+    if not opener:
+        return False
     try:
-        if sys.platform == "darwin":
-            if os.environ.get("SSH_CONNECTION"):
-                return False
-            opener = ["open"]
-        else:
-            if os.environ.get("SSH_CONNECTION") or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-                return False
-            if not shutil.which("xdg-open"):
-                return False
-            opener = ["xdg-open"]
-        subprocess.Popen([*opener, str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        subprocess.Popen([*opener, str(target)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
         return True
     except OSError:
         return False
+
+
+def dashboard_port():
+    try:
+        return int(os.environ.get("TOKEN_TRACKER_DASHBOARD_PORT", DASHBOARD_PORT))
+    except ValueError:
+        return DASHBOARD_PORT
+
+
+def _dashboard_answers(port):
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/runs", timeout=1) as r:
+            return r.status == 200 and r.headers.get_content_type() == "application/json"
+    except (OSError, ValueError):
+        return False
+
+
+def _port_in_use(port):
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.5)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
+def open_dashboard(root):
+    """Starts serve_report.py in the background unless it's already running, then opens it in the browser.
+    Prints what to run instead where there's no local display or the port belongs to something else."""
+    server = Path(__file__).resolve().parent.parent / "serve_report.py"
+    port = dashboard_port()
+    url = f"http://127.0.0.1:{port}/"
+    by_hand = f"python3 {_where(root, server)}"
+    if not browser_opener():
+        print(f"No local display here, so the dashboard wasn't started. On a machine with one, run `{by_hand}`.")
+        return
+    if not _dashboard_answers(port):
+        if _port_in_use(port):
+            print(f"Port {port} is taken by another program; run `{by_hand} --port <another port>` to see the dashboard.")
+            return
+        try:
+            subprocess.Popen([sys.executable, str(server), "--no-browser", "--port", str(port),
+                              "--data-dir", str(report_dir(root))], cwd=root, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError as e:
+            print(f"Couldn't start the dashboard ({e}); run `{by_hand}`.")
+            return
+        for _ in range(50):
+            if _dashboard_answers(port):
+                break
+            time.sleep(0.1)
+        else:
+            print(f"The dashboard didn't start; run `{by_hand}` to see why.")
+            return
+        print(f"Dashboard started at {url}; it keeps running in the background (stop it with `pkill -f serve_report.py`).")
+    if open_in_browser(url):
+        print(f"Opened {url} in your browser.")
+    else:
+        print(f"Open {url} to see the dashboard.")
 
 
 def why_empty(root, ticket, calls, markers):
@@ -762,62 +710,117 @@ def call_cost(c, rates):
     return None, None
 
 
-def build_usage_doc(root, ticket, mine, rates, stamp):
-    """The token-usage.json document: the ticket, then one step per agent, each with its calls and cost."""
+def report_dir(root):
+    d = tracker_dir(root) / REPORT_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def run_path(root, ticket, run):
+    return report_dir(root) / f"{ticket}_{run}.json"
+
+
+def load_usage_doc(path):
+    """A run file as appended so far, or None when there is none to append to (or it can't be trusted: every
+    call must carry the callId that says it is already in the file)."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(doc, dict) or not isinstance(doc.get("steps"), list):
+        return None
+    for st in doc["steps"]:
+        if not isinstance(st, dict) or not isinstance(st.get("calls"), list):
+            return None
+        if any(not isinstance(c, dict) or "callId" not in c for c in st["calls"]):
+            return None
+    return doc
+
+
+def _round(x):
+    return round(float(x), 10)
+
+
+def latest_run(markers, ticket):
+    return max(1, sum(m["ticketId"].upper() == ticket.upper() for m in markers))
+
+
+def append_steps(root, ticket, run, run_calls, rates, stamp):
+    """Adds the run's calls that its file doesn't hold yet as new steps at its end, one per agent in the order
+    each first appears among them, and returns (document, new steps). Steps already in the file are never
+    regrouped or moved; the only change to them is a cost filled in from the price sheet for a call that had
+    none."""
     meta = load_meta(root).get(ticket, {})
-    steps, order = {}, []
-    for c in mine:
+    path = run_path(root, ticket, run)
+    old = load_usage_doc(path)
+    steps = old["steps"] if old else []
+    held = {c["callId"] for st in steps for c in st["calls"]}
+    batch, order = {}, []
+    for c in run_calls:
+        if c["id"] in held:
+            continue
         name = c["agentName"]
-        if name not in steps:
-            steps[name] = []
+        if name not in batch:
+            batch[name] = []
             order.append(name)
         usd, _ = call_cost(c, rates)
         fresh, cached, write = token_split(c)
-        steps[name].append({
-            "agentName": name, "model": c["model"], "timestamp": iso(c["timestamp_ms"]),
+        batch[name].append({
+            "callId": c["id"], "agentName": name, "model": c["model"], "timestamp": iso(c["timestamp_ms"]),
             "inputTokens": fresh, "cachedInputTokens": cached, "cacheWriteTokens": write,
-            "outputTokens": c["outputTokens"], "totalCost": None if usd is None else round(usd, 10),
+            "outputTokens": c["outputTokens"], "totalCost": None if usd is None else _round(usd),
         })
-    out_steps = []
-    for name in order:
-        costs = [x["totalCost"] for x in steps[name] if x["totalCost"] is not None]
-        out_steps.append({"stepName": name, "totalCost": round(float(sum(costs)), 10), "calls": steps[name]})
-    all_costs = [x["totalCost"] for st in out_steps for x in st["calls"] if x["totalCost"] is not None]
-    return {
+    new_steps = [{"stepName": name, "appendedAt": stamp, "totalCost": 0.0, "calls": batch[name]} for name in order]
+    steps = steps + new_steps
+
+    if rates:
+        stored = {c["id"]: c for c in run_calls}
+        for st in steps:
+            for x in st["calls"]:
+                if x.get("totalCost") is None and x["callId"] in stored:
+                    usd, _ = call_cost(stored[x["callId"]], rates)
+                    if usd is not None:
+                        x["totalCost"] = _round(usd)
+    for st in steps:
+        st["totalCost"] = _round(sum(x["totalCost"] for x in st["calls"] if x.get("totalCost") is not None))
+    times = [x["timestamp"] for st in steps for x in st["calls"]]
+    doc = {
         "ticketId": ticket,
+        "run": run,
         "executionDatetime": stamp,
         "ticketTitle": meta.get("title"),
         "ticketType": meta.get("type"),
         "executor": git_identity(root),
         "priceUnit": "USD",
-        "totalCost": round(float(sum(all_costs)), 10),
-        "startTime": iso(mine[0]["timestamp_ms"]) if mine else None,
-        "endTime": meta.get("endedAt"),
-        "steps": out_steps,
+        "totalCost": _round(sum(st["totalCost"] for st in steps)),
+        "startTime": min(times) if times else None,
+        "endTime": (meta.get("runEnds") or {}).get(str(run)),
+        "steps": steps,
     }
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return doc, new_steps
 
 
-def cmd_report(root, ticket, open_page=False, final=False, prices=None):
-    calls = collect(root)
-    markers = load_jsonl(tracker_dir(root) / MARKERS_FILE)
-    mine = calls_for_ticket(calls, markers, ticket)
-    out_dir = tracker_dir(root) / ticket
-    out_dir.mkdir(parents=True, exist_ok=True)
-    rates = load_prices(prices)
-    stamp = iso(now_ms())
-    if final:
-        save_meta(root, ticket, endedAt=stamp)
+def _input_total(x):
+    return int(x["inputTokens"] or 0) + int(x.get("cachedInputTokens") or 0) + int(x.get("cacheWriteTokens") or 0)
 
-    rows, unpriced = [], 0
-    for c in mine:
-        usd, _ = call_cost(c, rates)
-        unpriced += usd is None
-        rows.append({"agentName": c["agentName"], "model": c["model"], "inputTokens": c["inputTokens"],
-                     "outputTokens": c["outputTokens"], "cachedInputTokens": c.get("cachedInputTokens"),
-                     "cost": usd, "timestamp": iso(c["timestamp_ms"])})
-    total_in = sum(r["inputTokens"] for r in rows)
-    total_out = sum(r["outputTokens"] for r in rows)
-    total_cost = sum(r["cost"] for r in rows if r["cost"] is not None)
+
+def summarise(docs):
+    """One summary over all of a ticket's run files."""
+    rows, steps = [], []
+    for doc in docs:
+        for st in doc["steps"]:
+            inp = sum(_input_total(x) for x in st["calls"])
+            out = sum(int(x["outputTokens"] or 0) for x in st["calls"])
+            steps.append({"run": doc["run"], "stepName": st["stepName"], "calls": len(st["calls"]),
+                          "inputTokens": inp, "outputTokens": out, "cost": st["totalCost"]})
+            for x in st["calls"]:
+                rows.append({"agentName": x["agentName"], "model": x["model"], "inputTokens": _input_total(x),
+                             "outputTokens": int(x["outputTokens"] or 0), "cost": x.get("totalCost"),
+                             "timestamp": x["timestamp"], "source": x["callId"].split(":", 1)[0]})
+    rows.sort(key=lambda r: r["timestamp"])
     by_agent = {}
     for r in rows:
         a = by_agent.setdefault(r["agentName"], {"agentName": r["agentName"], "calls": 0, "inputTokens": 0,
@@ -828,21 +831,77 @@ def cmd_report(root, ticket, open_page=False, final=False, prices=None):
         a["cost"] += r["cost"] or 0.0
     for a in by_agent.values():
         a["totalTokens"] = a["inputTokens"] + a["outputTokens"]
-    summary = {
-        "ticketId": ticket,
+    total_in = sum(r["inputTokens"] for r in rows)
+    total_out = sum(r["outputTokens"] for r in rows)
+    return {
         "totals": {"calls": len(rows), "inputTokens": total_in, "outputTokens": total_out,
-                   "totalTokens": total_in + total_out, "cost": total_cost, "unpricedCalls": unpriced},
+                   "totalTokens": total_in + total_out, "cost": sum(r["cost"] for r in rows if r["cost"] is not None),
+                   "unpricedCalls": sum(r["cost"] is None for r in rows)},
+        "steps": steps,
         "byAgent": sorted(by_agent.values(), key=lambda a: (-a["totalTokens"], a["agentName"])),
         "calls": rows,
     }
-    doc = build_usage_doc(root, ticket, mine, rates, stamp)
-    (out_dir / "token-usage.json").write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
 
-    # Printed only, as the summary an agent passes on; the files are the .html and .json.
+
+def update_usage(root, ticket, prices=None, final=False, quiet=True):
+    """Collects, then appends the ticket's new calls to its run files. A run with no calls gets no file."""
+    calls = collect(root, quiet=quiet)
+    markers = load_jsonl(tracker_dir(root) / MARKERS_FILE)
+    mine = calls_for_ticket(calls, markers, ticket)
+    rates = load_prices(prices)
+    stamp = iso(now_ms())
+    if final:
+        ends = dict(load_meta(root).get(ticket, {}).get("runEnds") or {})
+        ends[str(latest_run(markers, ticket))] = stamp
+        save_meta(root, ticket, runEnds=ends)
+    by_run = {}
+    for c in mine:
+        by_run.setdefault(c["run"], []).append(c)
+    docs, appended = [], []
+    for run in sorted(by_run):
+        doc, new_steps = append_steps(root, ticket, run, by_run[run], rates, stamp)
+        docs.append(doc)
+        appended += [(run, st) for st in new_steps]
+    return calls, markers, docs, appended, summarise(docs)
+
+
+def _where(root, path):
+    return path.relative_to(root) if path.is_relative_to(root) else path
+
+
+def _files(root, ticket, docs):
+    return ", ".join(run_path(root, ticket, d["run"]).name for d in docs)
+
+
+def cmd_step(root, ticket, prices=None):
+    _, _, docs, appended, summary = update_usage(root, ticket, prices=prices)
+    t = summary["totals"]
+    if appended:
+        by_run = {}
+        for run, st in appended:
+            n = len(st["calls"])
+            by_run.setdefault(run, []).append(f"{st['stepName']} ({n} call{'s' if n != 1 else ''})")
+        print(f"Token usage for {ticket}: appended " + "; ".join(f"to run {run}: {', '.join(names)}"
+                                                                for run, names in by_run.items()) + ".")
+    else:
+        print(f"Token usage for {ticket}: no new model calls since the last step.")
+    if docs:
+        n_steps = len(summary["steps"])
+        print(f"{n_steps} step{'s' if n_steps != 1 else ''} in {len(docs)} run{'s' if len(docs) != 1 else ''} so far, "
+              f"{t['totalTokens']:,} tokens, ${t['cost']:,.4f}. In {_where(root, report_dir(root))}/: "
+              f"{_files(root, ticket, docs)}")
+
+
+def cmd_report(root, ticket, open_page=False, final=False, prices=None):
+    calls, markers, docs, _, summary = update_usage(root, ticket, prices=prices, final=final, quiet=False)
+    rows, t = summary["calls"], summary["totals"]
+    total_in, total_out, total_cost, unpriced = t["inputTokens"], t["outputTokens"], t["cost"], t["unpricedCalls"]
+
+    # Printed only, as the summary an agent passes on; the data is in the run files.
     lines = [f"# Token usage — {ticket}", ""]
-    if not mine:
+    if not rows:
         lines += [
-            "No model calls found for this ticket.",
+            "No model calls found for this ticket, so no run file was written.",
             "",
             "Either tracing wasn't on while it was worked on, or none of its chats could be linked to it: a chat is "
             f"linked when `token_tracker.py mark {ticket}` ran during it, or when one of its turns ran on a branch "
@@ -851,28 +910,35 @@ def cmd_report(root, ticket, open_page=False, final=False, prices=None):
             "What this machine's data shows:",
         ] + [f"- {r}" for r in why_empty(root, ticket, calls, markers)]
     else:
-        per_agent, per_model = {}, {}
+        per_model = {}
         for r in rows:
-            for table, key in ((per_agent, r["agentName"]), (per_model, r["model"])):
-                t = table.setdefault(key, [0, 0, 0, 0.0])
-                t[0] += 1
-                t[1] += r["inputTokens"]
-                t[2] += r["outputTokens"]
-                t[3] += r["cost"] or 0.0
+            m = per_model.setdefault(r["model"], [0, 0, 0, 0.0])
+            m[0] += 1
+            m[1] += r["inputTokens"]
+            m[2] += r["outputTokens"]
+            m[3] += r["cost"] or 0.0
+        grand = max(total_in + total_out, 1)
         lines += [
             f"- **Total:** {total_in + total_out:,} tokens ({total_in:,} input, {total_out:,} output) "
-            f"across {len(mine)} model calls",
+            f"across {len(rows)} model calls in {len(summary['steps'])} steps"
+            + (f" and {len(docs)} runs" if len(docs) > 1 else ""),
             f"- **Cost:** ${total_cost:,.4f} ({total_cost / USD_PER_CREDIT:,.2f} AI credits)"
             + (f", not counting {unpriced} calls with no cost (Copilot gave none and no price sheet covers them)"
                if unpriced else ""),
-            f"- **Period:** {iso(mine[0]['timestamp_ms'])} to {iso(mine[-1]['timestamp_ms'])}",
-            f"- **Sources:** {', '.join(sorted({c['source'] for c in mine}))}",
+            f"- **Period:** {rows[0]['timestamp']} to {rows[-1]['timestamp']}",
+            f"- **Sources:** {', '.join(sorted({r['source'] for r in rows}))}",
+            "",
+            "## Steps, in the order they were appended",
+            "",
+            _table(["Run", "#", "Agent", "Calls", "Input tokens", "Output tokens", "Cost (USD)"],
+                   [(st["run"], i, st["stepName"], st["calls"], f"{st['inputTokens']:,}", f"{st['outputTokens']:,}",
+                     f"{st['cost']:,.4f}") for i, st in enumerate(summary["steps"], 1)]),
             "",
             "## By agent",
             "",
             _table(["Agent", "Calls", "Input tokens", "Output tokens", "Cost (USD)", "Share"],
-                   [(a, n, f"{i:,}", f"{o:,}", f"{usd:,.4f}", f"{(i + o) * 100 / max(total_in + total_out, 1):.1f}%")
-                    for a, (n, i, o, usd) in sorted(per_agent.items(), key=lambda kv: -(kv[1][1] + kv[1][2]))]),
+                   [(a["agentName"], a["calls"], f"{a['inputTokens']:,}", f"{a['outputTokens']:,}", f"{a['cost']:,.4f}",
+                     f"{a['totalTokens'] * 100 / grand:.1f}%") for a in summary["byAgent"]]),
             "",
             "## By model",
             "",
@@ -882,19 +948,15 @@ def cmd_report(root, ticket, open_page=False, final=False, prices=None):
             "",
             "Skills make no model calls of their own: a skill's text is counted in the input tokens of "
             "the agent that loaded it. Cost is Copilot's own figure for each call where it recorded one. "
-            "Per-call rows, with the cache split, are in `token-usage.html` and `token-usage.json`.",
+            "Per-call rows, with the cache split, are in the run files; the dashboard adds up every ticket's.",
         ]
-    page = out_dir / "token-usage.html"
-    page.write_text(render_html(summary, sorted({c["source"] for c in mine})), encoding="utf-8")
     print()
     print("\n".join(lines))
     print()
-    print(f"Written to {out_dir.relative_to(root) if out_dir.is_relative_to(root) else out_dir}/: token-usage.html, token-usage.json")
+    if docs:
+        print(f"Written to {_where(root, report_dir(root))}/: {_files(root, ticket, docs)}")
     if open_page:
-        if open_in_browser(page):
-            print(f"Opened {page} in your browser.")
-        else:
-            print(f"Couldn't open a browser from here; open {page} to see the report.")
+        open_dashboard(root)
 
 
 def ticket_arg(value):
@@ -906,16 +968,19 @@ def ticket_arg(value):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Per-ticket Copilot token usage.")
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("mark", help="record that work on a ticket starts now").add_argument("ticket", type=ticket_arg)
+    sub.add_parser("mark", help="record that a run of the workflow on a ticket starts now").add_argument("ticket", type=ticket_arg)
     sub.add_parser("collect", help="copy new model calls from Copilot's traces into .logs/token-tracker/")
     meta = sub.add_parser("meta", help="remember a ticket's title and Jira issue type for its report")
     meta.add_argument("ticket", type=ticket_arg)
     meta.add_argument("--title")
     meta.add_argument("--type", dest="issue_type")
-    report = sub.add_parser("report", help="collect, then write a ticket's usage report")
+    step = sub.add_parser("step", help="append a ticket's new calls to its run files as new steps")
+    step.add_argument("ticket", type=ticket_arg)
+    step.add_argument("--prices", help="model price sheet (.xlsx), used only for calls Copilot recorded no cost for")
+    report = sub.add_parser("report", help="append a ticket's new calls, then print and write its usage report")
     report.add_argument("ticket", type=ticket_arg)
-    report.add_argument("--open", action="store_true", help="open token-usage.html in the default browser")
-    report.add_argument("--final", action="store_true", help="stamp the ticket's end time (the work is committed)")
+    report.add_argument("--open", action="store_true", help="start the dashboard if it isn't running and open it")
+    report.add_argument("--final", action="store_true", help="stamp the latest run's end time (the work is committed)")
     report.add_argument("--prices", help="model price sheet (.xlsx), used only for calls Copilot recorded no cost for")
     args = parser.parse_args(argv)
     root = repo_root()
@@ -925,6 +990,8 @@ def main(argv=None):
         collect(root)
     elif args.command == "meta":
         save_meta(root, args.ticket, title=args.title, type=args.issue_type)
+    elif args.command == "step":
+        cmd_step(root, args.ticket, prices=args.prices)
     else:
         cmd_report(root, args.ticket, open_page=args.open, final=args.final, prices=args.prices)
 

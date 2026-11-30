@@ -17,6 +17,14 @@ Pipelines run is read and the Jira ticket isn't moved. A ticket's diff can span 
 (see `architecture.md`'s module/repo map) — treat every step below as per-repo unless it says
 otherwise.
 
+## Token steps
+
+Only in VS Code, when the ticket was marked for token tracking (you were told "Token tracking: on",
+or `.logs/token-tracker/markers.jsonl` has a line for this ticket): every time a reviewer, an
+approver or `qatalyst-developer` hands back to you, run
+`python3 .github/token-tracker/scripts/token_tracker.py step <ticket ID>`, as `qatalyst-ticket-start`'s
+"Token tracking" says. Don't show its output; if it fails, carry on. Otherwise skip it and create no files.
+
 ## Steps
 
 1. Confirm every task in `tasks.md` is ticked. If one isn't, stop and say which — don't commit a
@@ -63,8 +71,11 @@ otherwise.
    when the ticket was marked (you were told "Token tracking: on", or `.logs/token-tracker/markers.jsonl`
    has a line for this ticket), run
    `python3 .github/token-tracker/scripts/token_tracker.py report <ticket ID> --open` and show the
-   summary it prints: the total tokens and the split by agent and model. It opens `token-usage.html`
-   in the browser; where it can't, it prints the file's path, so pass that on. Say the build, tests
+   summary it prints: the total tokens, the steps in the order they were appended, and the split by
+   agent and model. It appends anything the last step missed first, then starts the token dashboard
+   (`.github/token-tracker/serve_report.py`, in the background, on this machine only) if it isn't
+   running and opens it in the browser. The dashboard shows every ticket's runs added up, not just this
+   one. Pass on the URL it prints, or, where there's no display, the command it says to run. Say the build, tests
    and commit aren't in it, and that running the command again afterwards adds them. If it fails or
    finds no calls, say so in one line and carry on. Otherwise skip this step without comment and
    create no files.
@@ -128,8 +139,8 @@ otherwise.
    whose latest commit already has the approved title.
 8. Only in VS Code, when the ticket was marked for token tracking (as in step 3), run
    `python3 .github/token-tracker/scripts/token_tracker.py report <ticket ID> --final` (no `--open`):
-   it stamps the ticket's end time and rewrites `token-usage.json` so it also holds the build, test and
-   commit calls. Say its path and the total cost it prints in one line. If it fails, say so in one line
+   it stamps the latest run's end time and appends the build, test and commit calls to that run's file
+   as the last steps. Say the file it names and the total cost it prints in one line. If it fails, say so in one line
    and carry on.
 9. Say what was done and what wasn't: the commit's short hash and title in each repo, that **nothing
    was pushed, no pull request was opened and the ticket wasn't moved**, the branch name in each

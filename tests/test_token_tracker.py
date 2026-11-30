@@ -4,11 +4,15 @@ import os
 import sqlite3
 import subprocess
 import sys
+import socket
 import tempfile
+import time
 import unittest
+import urllib.request
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / ".github" / "token-tracker" / "scripts" / "token_tracker.py"
+SERVER = SCRIPT.parent.parent / "serve_report.py"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_token_credits import make_xlsx  # noqa: E402  (a minimal .xlsx writer for the price-sheet tests)
 
@@ -41,6 +45,12 @@ def add_span(conn, span_id, parent, name, start, op, agent=None, conv=None, mode
         conn.execute("INSERT INTO span_attributes VALUES (?,?,?)", (span_id, k, v))
 
 
+def free_port():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
 class TokenTrackerTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -66,11 +76,14 @@ class TokenTrackerTest(unittest.TestCase):
         with open(d / "markers.jsonl", "a") as f:
             f.write(json.dumps({"ticketId": ticket, "timestamp_ms": ts}) + "\n")
 
-    def read_doc(self, ticket):
-        return json.loads((self.repo / ".logs" / "token-tracker" / ticket / "token-usage.json").read_text())
+    def report_dir(self):
+        return self.repo / ".logs" / "token-tracker" / "ticket_report"
 
-    def read_rows(self, ticket):
-        return [c for step in self.read_doc(ticket)["steps"] for c in step["calls"]]
+    def read_doc(self, ticket, run=1):
+        return json.loads((self.report_dir() / f"{ticket}_{run}.json").read_text())
+
+    def read_rows(self, ticket, run=1):
+        return [c for step in self.read_doc(ticket, run)["steps"] for c in step["calls"]]
 
     def build_db(self):
         conn = sqlite3.connect(self.db)
@@ -107,9 +120,10 @@ class TokenTrackerTest(unittest.TestCase):
         out = self.run_tool("report", "abc-1").stdout
         doc = self.read_doc("ABC-1")
         rows = self.read_rows("ABC-1")
-        self.assertEqual(list(rows[0].keys()), ["agentName", "model", "timestamp", "inputTokens", "cachedInputTokens",
+        self.assertEqual(list(rows[0].keys()), ["callId", "agentName", "model", "timestamp", "inputTokens", "cachedInputTokens",
                                                  "cacheWriteTokens", "outputTokens", "totalCost"])
-        # Steps are the agents, in the order they first appear.
+        self.assertEqual(rows[0]["callId"], "vscode:c1")
+        # One append: a step per agent, in the order they first appear.
         self.assertEqual([(st["stepName"], len(st["calls"])) for st in doc["steps"]],
                          [("qatalyst-ticket", 1), ("qatalyst-bug-planner", 2), ("GitHub Copilot Chat", 1)])
         self.assertEqual([r["inputTokens"] for r in rows], [1000, 500, 700, 300])
@@ -124,8 +138,9 @@ class TokenTrackerTest(unittest.TestCase):
         self.assertEqual(doc["startTime"], "2026-09-21T14:13:21Z")
         self.assertIn("2,750 tokens (2,500 input, 250 output) across 4 model calls", out)
         self.assertIn("not counting 4 calls with no cost", out)
-        self.assertEqual(sorted(p.name for p in (self.repo / ".logs" / "token-tracker" / "ABC-1").iterdir()),
-                         ["token-usage.html", "token-usage.json"])
+        self.assertEqual(doc["run"], 1)
+        self.assertEqual(sorted(p.name for p in self.report_dir().iterdir()), ["ABC-1_1.json"])
+        self.assertIn("Written to .logs/token-tracker/ticket_report/: ABC-1_1.json", out)
         stored = (self.repo / ".logs" / "token-tracker" / "calls.jsonl").read_text()
         self.assertNotIn("9999", stored)
 
@@ -241,33 +256,141 @@ class TokenTrackerTest(unittest.TestCase):
         result = self.run_tool("collect")
         self.assertIn("2 lines but no readable trace records", result.stderr)
 
-    def test_html_page(self):
+    def test_open_without_a_display_says_what_to_run(self):
         self.build_db()
-        conn = sqlite3.connect(self.db)
-        conn.execute("UPDATE spans SET agent_name = '<script>alert(1)</script>' WHERE span_id = 'a2'")
-        conn.commit()
-        conn.close()
         self.write_marker("ABC-1", T0 + 500)
-        env = {k: v for k, v in self.env.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
-        self.env = dict(env, SSH_CONNECTION="test")
+        self.env = dict(self.env, SSH_CONNECTION="test", TOKEN_TRACKER_DASHBOARD_PORT=str(free_port()))
         out = self.run_tool("report", "ABC-1", "--open").stdout
-        self.assertIn("Couldn't open a browser from here; open", out)
-        page = (self.repo / ".logs" / "token-tracker" / "ABC-1" / "token-usage.html").read_text()
-        self.assertTrue(page.startswith("<!doctype html>"))
-        self.assertNotIn("<script", page)
-        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
-        self.assertIn('<div class="value">2,750</div>', page)
-        self.assertIn("2026-09-21 14:13:21 UTC", page)
-        self.assertEqual(page.count("<tr><td>2026-"), 4)
+        self.assertIn("No local display here, so the dashboard wasn't started", out)
+        self.assertIn("serve_report.py", out)
+        self.assertFalse((self.repo / ".logs" / "token-tracker" / "ABC-1").exists())
+
+    def test_one_file_per_run(self):
+        self.build_db()
+        self.write_marker("ABC-1", T0 + 500)
+        # The ticket is started again in a new chat: a second marker, a second run.
+        self.write_marker("ABC-1", T0 + 50_000)
+        here = {"copilot_chat.repo.remote_url": REMOTE}
+        self.add_spans(
+            (("a7", None, "invoke_agent GitHub Copilot Chat", T0 + 50_100, "invoke_agent", "GitHub Copilot Chat", "conv-5"),
+             {"attrs": {**here, "copilot_chat.mode_name": "qatalyst-ticket"}}),
+            (("c9", "a7", "chat gpt-5", T0 + 51_000, "chat"), {"model": "gpt-5", "inp": 10, "out": 1}),
+        )
+        out = self.run_tool("step", "ABC-1").stdout
+        self.assertIn("to run 1: qatalyst-ticket (1 call), qatalyst-bug-planner (2 calls)", out)
+        # The branch-linked chat ran after both markers, so it belongs to run 2 with the new chat.
+        self.assertIn("to run 2: qatalyst-ticket (1 call), GitHub Copilot Chat (1 call)", out)
+        self.assertEqual(sorted(p.name for p in self.report_dir().iterdir()), ["ABC-1_1.json", "ABC-1_2.json"])
+        self.assertEqual([r["callId"] for r in self.read_rows("ABC-1", 1)], ["vscode:c1", "vscode:c2", "vscode:c3"])
+        self.assertEqual([r["callId"] for r in self.read_rows("ABC-1", 2)], ["vscode:c9", "vscode:c4"])
+        self.run_tool("report", "ABC-1", "--final")
+        self.assertIsNone(self.read_doc("ABC-1", 1)["endTime"])         # only the latest run is stamped
+        self.assertIsNotNone(self.read_doc("ABC-1", 2)["endTime"])
+
+    def test_dashboard_serves_every_run_file(self):
+        d = Path(self.tmp.name) / "runs"
+        d.mkdir()
+        (d / "ABC-1_1.json").write_text(json.dumps({"ticketId": "ABC-1", "steps": []}))
+        (d / "broken_1.json").write_text("{not json")
+        port = free_port()
+        server = subprocess.Popen([sys.executable, str(SERVER), "--no-browser", "--port", str(port), "--data-dir", str(d)],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            runs = None
+            for _ in range(50):
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/runs", timeout=1) as r:
+                        runs = json.loads(r.read())
+                    break
+                except OSError:
+                    time.sleep(0.1)
+            self.assertEqual([x["file"] for x in runs], ["ABC-1_1.json", "broken_1.json"])
+            self.assertEqual(runs[0]["data"]["ticketId"], "ABC-1")
+            self.assertIn("JSONDecodeError", runs[1]["error"])
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=1) as r:
+                self.assertIn(b"fetch(\"/api/runs", r.read())
+        finally:
+            server.terminate()
+            server.wait(5)
+
+    def test_token_credits_reads_a_run_file(self):
+        self.build_db()
+        self.write_marker("ABC-1", T0 + 500)
+        self.run_tool("report", "ABC-1")
+        sys.path.insert(0, str(SCRIPT.parent))
+        import token_credits
+        ticket, calls = token_credits.read_usage(self.report_dir() / "ABC-1_1.json")
+        self.assertEqual(ticket, "ABC-1")
+        self.assertEqual([(c["agent"], c["input"], c["output"]) for c in calls],
+                         [("qatalyst-ticket", 1000, 100), ("qatalyst-bug-planner", 500, 50),
+                          ("qatalyst-bug-planner", 700, 70), ("GitHub Copilot Chat", 300, 30)])
 
     def test_ticket_with_no_calls(self):
         self.env["TOKEN_TRACKER_VSCODE_DB"] = str(Path(self.tmp.name) / "missing.db")
-        self.run_tool("report", "NONE-1")
-        doc = json.loads((self.repo / ".logs" / "token-tracker" / "NONE-1" / "token-usage.json").read_text())
-        self.assertEqual({k: doc[k] for k in ("ticketId", "priceUnit", "totalCost", "startTime", "endTime", "steps")},
-                         {"ticketId": "NONE-1", "priceUnit": "USD", "totalCost": 0.0, "startTime": None, "endTime": None, "steps": []})
-        page = (self.repo / ".logs" / "token-tracker" / "NONE-1" / "token-usage.html").read_text()
-        self.assertIn("No model calls found for this ticket.", page)
+        out = self.run_tool("report", "NONE-1").stdout
+        self.assertIn("No model calls found for this ticket, so no run file was written.", out)
+        # An empty file would only show up on the dashboard as a file with problems.
+        self.assertEqual(list(self.report_dir().glob("NONE-1_*.json")), [])
+
+    def add_spans(self, *spans):
+        conn = sqlite3.connect(self.db)
+        for args, kwargs in spans:
+            add_span(conn, *args, **kwargs)
+        conn.commit()
+        conn.close()
+
+    def test_steps_are_appended_one_by_one(self):
+        self.build_db()
+        self.write_marker("ABC-1", T0 + 500)
+        out = self.run_tool("step", "ABC-1").stdout
+        self.assertIn("appended to run 1: qatalyst-ticket (1 call), qatalyst-bug-planner (2 calls), GitHub Copilot Chat (1 call)", out)
+        first = self.read_doc("ABC-1")["steps"]
+        here = {"copilot_chat.repo.remote_url": REMOTE}
+        # The orchestrator runs the developer, then carries on itself: both are new steps at the end.
+        self.add_spans(
+            (("a6", "t2", "invoke_agent qatalyst-developer", T0 + 20_000, "invoke_agent", "qatalyst-developer", "conv-dev"),
+             {"attrs": here}),
+            (("t2", "a1", "execute_tool runSubagent", T0 + 19_000, "execute_tool"), {}),
+            (("c7", "a6", "chat claude-sonnet", T0 + 21_000, "chat"), {"model": "claude-sonnet", "inp": 2000, "out": 200}),
+            (("c8", "a1", "chat gpt-5", T0 + 30_000, "chat"), {"model": "gpt-5", "inp": 40, "out": 4}),
+        )
+        out = self.run_tool("step", "ABC-1").stdout
+        self.assertIn("appended to run 1: qatalyst-developer (1 call), qatalyst-ticket (1 call).", out)
+        steps = self.read_doc("ABC-1")["steps"]
+        self.assertEqual(steps[:3], first)        # what was appended before is left exactly as it was
+        self.assertEqual([st["stepName"] for st in steps],
+                         ["qatalyst-ticket", "qatalyst-bug-planner", "GitHub Copilot Chat", "qatalyst-developer", "qatalyst-ticket"])
+        self.assertTrue(all(st["appendedAt"] for st in steps))
+        self.assertIn("no new model calls since the last step", self.run_tool("step", "ABC-1").stdout)
+        self.assertEqual(len(self.read_doc("ABC-1")["steps"]), 5)
+        out = self.run_tool("report", "ABC-1").stdout
+        self.assertIn("across 6 model calls in 5 steps", out)
+        self.assertIn("| 1 | 4 | qatalyst-developer | 1 | 2,000 | 200 |", out)
+
+    def test_run_file_without_call_ids_is_written_again(self):
+        self.build_db()
+        self.write_marker("ABC-1", T0 + 500)
+        d = self.report_dir()
+        d.mkdir(parents=True)
+        (d / "ABC-1_1.json").write_text(json.dumps({"ticketId": "ABC-1", "steps": [
+            {"stepName": "old", "totalCost": 0.0, "calls": [{"agentName": "old", "inputTokens": 5}]}]}))
+        self.run_tool("step", "ABC-1")
+        self.assertEqual([st["stepName"] for st in self.read_doc("ABC-1")["steps"]],
+                         ["qatalyst-ticket", "qatalyst-bug-planner", "GitHub Copilot Chat"])
+
+    def test_price_sheet_given_later_fills_costs_in_earlier_steps(self):
+        self.build_cost_db()
+        self.write_marker("ABC-2", T0 + 500)
+        self.run_tool("step", "ABC-2")
+        self.assertIsNone(self.read_rows("ABC-2")[3]["totalCost"])
+        sheet = Path(self.tmp.name) / "prices.xlsx"
+        header = ["Model", "Release status", "Category", "Tier", "Threshold (input tokens)", "Input", "Cached input", "Cache write", "Output"]
+        make_xlsx(sheet, header=header, rows=[["Claude Opus 5.5", "GA", "Powerful", "Default", "Not applicable", 4.0, 0.2, 5.0, 20.0]])
+        self.run_tool("report", "ABC-2", "--prices", str(sheet))
+        doc = self.read_doc("ABC-2")
+        self.assertEqual(len(doc["steps"]), 1)
+        self.assertAlmostEqual(doc["steps"][0]["calls"][3]["totalCost"], 2.02, places=9)
+        self.assertAlmostEqual(doc["totalCost"], 2.035, places=9)
 
     def test_mark_and_bad_ticket_id(self):
         self.run_tool("mark", "abc-12")

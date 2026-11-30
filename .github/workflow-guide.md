@@ -314,7 +314,8 @@ the branch and open the PR yourself.
    give an independent verdict either does it ask whether to continue without one. Committing without an approval needs your "commit anyway" and is
    stated in the commit message.
 3. Once the review is done, shows the ticket's token usage (VS Code only; see below) and opens the
-   HTML report. It counts everything up to that point; the build, tests and commit are not in it.
+   HTML report. It counts everything up to that point, one step per agent run in the order they ran;
+   the build, tests and commit are added as the last steps after the commit.
 4. Writes the commit title and message for each repo (the `qatalyst-commit-message` skill) and shows
    them for you to rework: use it, make it shorter, add more detail, or change it with your own
    words. It repeats until you pick "Use this message".
@@ -364,34 +365,64 @@ Copilot Chat extension is too old, so update it), and that you're in VS Code and
 Studio or the CLI. Only chats held after this are recorded, so a ticket worked before the file
 existed reports 0 model calls; start it again to get numbers.
 
-**Seeing a ticket's usage:** `qatalyst-ticket-ship` shows it once the review is done, so the figures
-count the whole ticket up to the commit, and opens the HTML report in your browser. To see it at any other time (mid-ticket, or again after
-the commit to include the build, tests and commit steps), run:
+**Where it goes:** one file per run of a ticket, all in one folder,
+`.logs/token-tracker/ticket_report/<ticket ID>_<run>.json` (for example `HALOM-14144_1.json`). A run
+starts each time `/qatalyst-ticket-start` starts or resumes the ticket, so a ticket you had to resume
+after a broken chat has a `_2` file, and the dashboard counts what that cost as a retry.
+
+**How it fills in:** each run file is built up one agent at a time, not all at once at the end.
+Each time an agent the workflow started finishes (the log analyser, the planner, the developer, each
+reviewer and the approver, and the developer again for review fixes), its calls are appended to the
+run's file as a new step. Nothing is shown or opened while that happens. Steps already written never change, so the steps list reads as the order the
+agents ran in; an agent that ran twice has two steps. You can append by hand with
+`python3 .github/token-tracker/scripts/token_tracker.py step ABC-123`.
+
+**Seeing the usage:** `qatalyst-ticket-ship` shows the ticket's summary in chat once the review is
+done, so the figures count the whole ticket up to the commit, and opens the dashboard. After the
+commit it appends the build, test and commit calls as the last steps. To see a ticket's summary at any
+other time, run:
 
 ```bash
 python3 .github/token-tracker/scripts/token_tracker.py report ABC-123 --open
 ```
 
-(Leave out `--open` to skip the browser.) It prints the
-summary and writes two files to `.logs/token-tracker/ABC-123/`:
+It appends anything new first and prints the summary (the steps in the order they were appended,
+then by agent and by model). `--open` also starts the dashboard and opens it; leave it out to skip
+that.
 
-- `token-usage.html`: the report as a page: totals, a bar per agent and per model, and every model
-  call. Self-contained (no scripts, nothing fetched from the internet), so it opens offline. Over
-  SSH or anywhere else without a local display, `--open` prints the file's path instead.
-- `token-usage.json`: the ticket's usage and cost, for feeding into other tools:
+**The dashboard** (`.github/token-tracker/serve_report.py` with `Report.html`) adds up every run file
+in `.logs/token-tracker/ticket_report/`: tickets with their cost, time and tokens, tickets per day and
+by type, time and cost per workflow step, cost and tokens per day, cost by model, cost by person, and
+tickets with more than one run (the retry cost is everything after the first run). Click a ticket for
+its steps. It filters by period, person and ticket type, and Refresh re-reads the folder. To start it
+yourself:
+
+```bash
+python3 .github/token-tracker/serve_report.py
+```
+
+It opens `http://127.0.0.1:8765/` and listens on your own machine only; stop it with Ctrl+C (or
+`pkill -f serve_report.py` when `--open` started it in the background). `--port` picks another port,
+`--no-browser` skips opening it. To see several people's tickets together, copy their run files into
+one folder and pass it with `--data-dir`. A file it can't read is listed under "Files with problems"
+and the rest still show. Over SSH, `--open` doesn't start it and says what to run instead.
+
+Each run file holds that run's usage and cost, for feeding into other tools:
 
   ```json
   {
-    "ticketId": "HALOM-14163", "executionDatetime": "...", "ticketTitle": "...", "ticketType": "Bug",
+    "ticketId": "HALOM-14163", "run": 1, "executionDatetime": "...", "ticketTitle": "...", "ticketType": "Bug",
     "executor": { "name": "...", "email": "..." }, "priceUnit": "USD", "totalCost": 0.0,
     "startTime": "...", "endTime": null,
-    "steps": [ { "stepName": "qatalyst-developer", "totalCost": 0.0, "calls": [
-      { "agentName": "...", "model": "...", "timestamp": "...", "inputTokens": 0,
+    "steps": [ { "stepName": "qatalyst-developer", "appendedAt": "...", "totalCost": 0.0, "calls": [
+      { "callId": "vscode:...", "agentName": "...", "model": "...", "timestamp": "...", "inputTokens": 0,
         "cachedInputTokens": 0, "cacheWriteTokens": 0, "outputTokens": 0, "totalCost": 0.0 } ] } ]
   }
   ```
 
-  A step is one agent, in the order it first appears. On each call `inputTokens` is the fresh input only
+  A step is one agent's calls from one append, and steps are in the order they were appended: an
+  agent that ran twice (the developer, before and after the review) has two steps. `callId` is how the
+  tracker knows a call is already in the file. On each call `inputTokens` is the fresh input only
   (Copilot's recorded input holds the fresh, cache-read and cache-write tokens together, so the three
   fields don't overlap and add up to it); `cachedInputTokens` and `cacheWriteTokens` are `null` where
   Copilot recorded no cache figures. `totalCost` is in USD and is **Copilot's own figure for that call**
@@ -399,7 +430,8 @@ summary and writes two files to `.logs/token-tracker/ABC-123/`:
   published prices to the digit on the Claude and Codex calls we checked. A call it recorded no cost for is priced
   from your model price sheet if you give one (`--prices SHEET.xlsx`, or the `TOKEN_TRACKER_PRICES`
   environment variable), and is `null` otherwise, left out of the totals and counted in the console
-  summary. `endTime` is `null` until the ticket is committed. `ticketTitle` and `ticketType` come from the
+  summary. `endTime` is `null` until the ticket is committed (only the run that committed it gets one,
+  so an earlier run that broke stays open). A run with no calls gets no file. `ticketTitle` and `ticketType` come from the
   Jira ticket, `executor` from `git config user.name` and `user.email` (the file stays on your machine).
 
 **How a chat gets counted for a ticket:** `/qatalyst-ticket-start` records the
@@ -413,18 +445,18 @@ long-running ticket; everything it has copied stays in `.logs/token-tracker/`.
 
 **Turning tokens into AI credits.** Given your model price sheet (an `.xlsx` with the columns Model,
 Threshold (input tokens), Input, Cached input, Cache write and Output, one row per model and tier),
-`token_credits.py` prices a ticket's HTML report, or a report from before costs were recorded (the
-tracker now writes costs itself, so you only need this for those):
+`token_credits.py` prices a run file, or a `token-usage.html` report from before 0.9.0, mostly for
+reports from before costs were recorded (the tracker now writes costs itself):
 
 ```bash
-python3 .github/token-tracker/scripts/token_credits.py "prices.xlsx" .logs/token-tracker/ABC-123/token-usage.html
+python3 .github/token-tracker/scripts/token_credits.py "prices.xlsx" .logs/token-tracker/ticket_report/ABC-123_1.json
 ```
 
 It works out `tokens / 1,000,000 x the model's rate` (the sheet's prices are USD per 1M tokens) for
 every call, input and output separately and added, then divides by $0.01 (1 AI credit = $0.01; change it
 with `--usd-per-credit`), using the long-context row when a call's input is over the sheet's threshold. It writes
 `token-credits.html` and `token-credits.json` next to the usage file (or into `--out`) and prints a
-table by model and by agent. It also accepts `token-usage.json`. Two things to know: a call on a
+table by model and by agent. Two things to know: a call on a
 model that isn't in the sheet (Copilot's small helper model, for example) is listed under "Not
 priced" and left out of the total, never guessed; and the usage file has no cached-token split, so
 every input token is priced at the full Input rate, which overstates the credits if part of the

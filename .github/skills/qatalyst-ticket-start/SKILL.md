@@ -42,9 +42,19 @@ have the `vscode/askQuestions` tool (Android Studio's chat has `ask_questions`, 
 - **In VS Code**, and you can run terminal commands: run
   `python3 .github/token-tracker/scripts/token_tracker.py mark <ticket ID>`. It only appends a line
   to `.logs/token-tracker/markers.jsonl`, so this chat's model calls can be linked to the ticket
-  later. Then tell every agent you hand off to "Token tracking: on".
+  later. Each mark starts a new run of the ticket (a resume is run 2, and so on), and each run gets its
+  own usage file. Then tell every agent you hand off to "Token tracking: on".
 - **Anywhere else**, or if you can't run commands: do nothing and say nothing. Create no files, and
   tell every agent you hand off to "Token tracking: off".
+
+**After each sub-agent.** While tracking is on, every time a sub-agent you started hands back
+(`qatalyst-log-analyser`, a planner, `qatalyst-developer`, and in `qatalyst-ticket-ship` each reviewer
+and approver and each fix run), run
+`python3 .github/token-tracker/scripts/token_tracker.py step <ticket ID>` before you go on. It appends
+that agent's calls, and yours since the last step, to this run's file,
+`.logs/token-tracker/ticket_report/<ticket ID>_<run>.json`, as new steps, one per agent, so the file grows in the order the agents ran; it never rewrites what's
+already there. Run it once per hand-back, also when the agent returned a question or stopped. Don't
+show its output, and if it fails, carry on without a word.
 
 Never let this step fail or delay the ticket.
 

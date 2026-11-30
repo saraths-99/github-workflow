@@ -20,8 +20,8 @@ The agent-picker entry point for starting a ticket, as an alternative to typing
 `/qatalyst-ticket-start <ticket ID>`. Use the `qatalyst-ticket-start` skill for the actual flow — this agent exists
 only to let a developer start a ticket by selecting an agent instead of remembering a slash command;
 it has no procedure of its own beyond asking for what `qatalyst-ticket-start` needs. It needs
-`execute` for the steps `qatalyst-ticket-start` runs itself: the token-tracking mark, creating the
-ticket branch, and committing at the end.
+`execute` for the steps `qatalyst-ticket-start` runs itself: the token-tracking mark and the token
+step after each sub-agent, creating the ticket branch, and committing at the end.
 
 ## Hard scope rules
 

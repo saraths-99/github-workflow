@@ -86,16 +86,11 @@ You don't re-run the reviewers: `qatalyst-ticket-ship` does.
 
 ## When every task is ticked
 
-1. Only if you were told "Token tracking: on" (VS Code), run
-   `python3 .github/token-tracker/scripts/token_tracker.py report <ticket ID>` (no `--open`). It
-   reads local trace files only and writes to `.logs/token-tracker/<ticket ID>/` (gitignored, never
-   committed). Don't show its summary or open the page: `qatalyst-ticket-ship` runs it again
-   once the review is done, so the numbers the developer sees are the final ones. If
-   it fails or finds no calls, say so in one line and carry on. If you were told "Token tracking:
-   off", or told nothing, skip this step without comment and create no files.
-   Note the outcome for the report: report written, off, not told (no hand-off received), or failed with the one-line reason.
+1. Run no token command yourself: `qatalyst-ticket-start` appends your usage as a step once you hand
+   back, so a run of yours here would split your work into two steps. Just note for the report what
+   you were told: "Token tracking: on" (VS Code), "off", or nothing (not told, no hand-off received).
 2. Write the workflow report with `qatalyst-repowise-lookup`'s "Workflow report" steps, to
-   `.logs/<ticket ID>/workflow-report.md` (after step 1, so its "Workflow checks" section can record how the token report went), and tell the developer its summary, how many passes the
+   `.logs/<ticket ID>/workflow-report.md` (its "Workflow checks" section records step 1), and tell the developer its summary, how many passes the
    bug analysis took, and whether Repowise's index was used for it. If the developer asks for it again later, for example after running
    `repowise update --working-tree`, write it again. Read the file back to confirm it was written. If it
    can't be written, say so and carry on with the report text alone.

@@ -4,7 +4,8 @@
     cost in USD = tokens / 1,000,000 x the model's rate per 1M tokens (the sheet's prices are USD)
     AI credits  = cost in USD / 0.01          (1 AI credit = $0.01)
 
-The tracker's `token-usage.html` (or `token-usage.json`) holds every model call with its input and
+The tracker's run file (`.logs/token-tracker/ticket_report/<ticket ID>_<run>.json`, or a `token-usage.json`
+or `token-usage.html` from before 0.9.0) holds every model call with its input and
 output tokens. The price sheet is a spreadsheet (.xlsx) with one row per model and tier, and the
 columns Model, Threshold (input tokens), Input, Cached input, Cache write and Output. Each call is
 priced on its own: input tokens at the model's Input rate, output tokens at its Output rate, and
@@ -12,7 +13,7 @@ the two are added, then converted to credits. Where a model has a long-context t
 input tokens is the one used.
 
 Usage:
-    python3 token_credits.py <price sheet.xlsx> <token-usage.html | token-usage.json> [--out DIR]
+    python3 token_credits.py <price sheet.xlsx> <run file .json | old token-usage.html> [--out DIR]
                              [--usd-per-credit 0.01]
 
 Writes token-credits.html and token-credits.json to --out (default: next to the usage file) and
@@ -242,7 +243,7 @@ def _int(text):
 
 
 def read_usage(path):
-    """(ticket ID or '', [{'time', 'agent', 'model', 'input', 'output'}]) from token-usage.html or .json."""
+    """(ticket ID or '', [{'time', 'agent', 'model', 'input', 'output'}]) from a run file (.json) or an old token-usage.html."""
     text = Path(path).read_text(encoding="utf-8")
     if Path(path).suffix.lower() == ".json":
         data = json.loads(text)
@@ -254,10 +255,16 @@ def read_usage(path):
         return data.get("ticketId", ""), calls
     parser = _Tables()
     parser.feed(text)
+    # Found by its column names, not their count: the tracker's page also has Cached and Cost columns
+    # (its Input already includes the cached tokens), and an older page has only these five.
+    wanted = ("time", "agent", "model", "input", "output")
     for table in parser.tables:
-        if table and [h.lower() for h in table[0]] == ["time", "agent", "model", "input", "output"]:
-            calls = [{"time": r[0], "agent": r[1], "model": r[2], "input": _int(r[3]), "output": _int(r[4])}
-                     for r in table[1:] if len(r) == 5]
+        heads = [h.lower() for h in table[0]] if table else []
+        if all(w in heads for w in wanted):
+            col = {w: heads.index(w) for w in wanted}
+            calls = [{"time": r[col["time"]], "agent": r[col["agent"]], "model": r[col["model"]],
+                      "input": _int(r[col["input"]]), "output": _int(r[col["output"]])}
+                     for r in table[1:] if len(r) == len(heads)]
             ticket = re.sub(r"^\s*Token usage:\s*", "", parser.title).strip()
             return ticket, calls
     raise SheetError("no 'Every model call' table (Time, Agent, Model, Input, Output) was found in the usage file")
@@ -431,7 +438,7 @@ def render_html(s):
 def main(argv=None):
     p = argparse.ArgumentParser(description="Convert a ticket's token usage into AI credits using a model price sheet.")
     p.add_argument("pricing", help="price sheet (.xlsx): Model, Threshold (input tokens), Input, Cached input, Cache write, Output")
-    p.add_argument("usage", help="the tracker's token-usage.html or token-usage.json")
+    p.add_argument("usage", help="a run file from .logs/token-tracker/ticket_report/, or an old token-usage.html")
     p.add_argument("--out", help="folder for token-credits.html and .json (default: next to the usage file)")
     p.add_argument("--usd-per-credit", type=float, default=USD_PER_CREDIT,
                    help="USD value of one AI credit (default 0.01, GitHub's rate)")

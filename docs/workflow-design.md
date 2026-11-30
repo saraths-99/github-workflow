@@ -87,16 +87,16 @@ the code, docs, ticket or log don't support. It tells the developer in chat
 whether the index was used (every lookup, some, or none and why) and names any stale files. Without
 Repowise it still writes the report from direct searches and marks every row as such. `qatalyst-ticket-start` then shows the whole report in chat under its full path, in every IDE, and the
 commit step shows the summary in its confirmation. A "Workflow checks" section records, self-reported by the
-agent, how the token report went (written, off, no hand-off received, or failed with the reason),
-which hand-off it received, and the Repowise index and commit hook status; anything it wasn't told is
-"not recorded". The token report step therefore runs before the workflow report. The report covers only its own lookups and the
+agent, whether token tracking was on, off or not handed off, and the Repowise index and commit hook status; anything it wasn't told is
+"not recorded". The report covers only its own lookups and the
 ticket-start status, not lookups made earlier by the planners or the log analyser.
 
 ### Token usage per ticket (Beta — works in VS Code)
 
 This feature is in beta and runs in VS Code only. `qatalyst-ticket-start` checks which IDE it is in
 (VS Code has the `vscode/askQuestions` tool), runs `mark` only there, and tells the agents it hands
-off to "Token tracking: on" or "off"; `qatalyst-developer` writes the report only when told "on", and `qatalyst-ticket-ship` writes it again, and shows it, once the review is done.
+off to "Token tracking: on" or "off"; while it's on, the orchestrator runs `token_tracker.py step` each time a
+sub-agent hands back, and `qatalyst-ticket-ship` shows the report once the review is done.
 Elsewhere nothing is created.
 
 `.github/token-tracker/scripts/token_tracker.py` reports how many tokens a ticket used, one row per
@@ -139,13 +139,49 @@ anywhere, and prompt or code content is never captured.
   for every span (reproduced with OpenTelemetry SDK 2.5.1 and 2.12.1). The SQLite store converts
   spans to plain rows first and doesn't have this problem.
 
-`qatalyst-developer` runs `token_tracker.py report <ticket ID>` once every task in
-`tasks.md` is ticked, so the workflow report can record the outcome, and `qatalyst-ticket-ship` runs
-it again with `--open` once the review is done, so the figures shown cover the review fixes too; a developer can run
-it again any time, for example after the commit to include the build, tests and commit steps. Output goes to `.logs/token-tracker/<ticket ID>/`:
-`token-usage.html` (a self-contained page with no scripts, opened in the browser by `--open` where
-there's a local display) and `token-usage.json` (ticket, executor and total cost, then `steps` by agent, each with its
-calls: fresh, cached and cache-write input tokens, output tokens and cost). Both come from the same data.
+**One file per run, in one folder.** Usage goes to `.logs/token-tracker/ticket_report/<ticket ID>_<run>.json`.
+A run starts at each `mark` for the ticket, which `qatalyst-ticket-start` writes when it starts or
+resumes one: a call belongs to the run of the marker that owns its chat, and a chat linked only by the
+branch name to the run of the last marker before the call (run 1 if there's none). So a resumed ticket
+has `_1` and `_2`, and the dashboard can show what the resume cost. A run with no calls gets no file.
+`--final` stamps the end time of the latest run only; an earlier run that broke keeps `endTime: null`.
+
+**Appended one agent at a time.** Each run file is built up as the ticket runs, not in one go
+at the end. Each time a sub-agent hands back (log analyser, planner, developer, each reviewer and
+approver, each review-fix run), the orchestrator (`qatalyst-ticket-start`, or `qatalyst-ticket-ship`
+in the review loop) runs `token_tracker.py step <ticket ID>`. It collects, finds the ticket's calls the
+file doesn't hold yet (each call carries its `callId`), and appends them as new steps, one per agent in
+the order each first appears in that batch, with the time they were appended (`appendedAt`). Steps
+already in the file are never regrouped or moved, so the steps read as the order the agents ran in:
+a developer run, the reviewers, then a second developer run for the fixes are three separate steps,
+where the old per-name grouping merged both developer runs into one. The developer and reviewer agents
+run nothing themselves (most have no terminal tool, and a run from inside an agent would split its own
+work in two). The orchestrator's own turns between sub-agents go into the next batch. A call that lands
+in the trace after its agent's step was appended goes into the next step rather than back into the
+old one. A file from before this change (no `callId` on its calls) is written again from the start, once.
+
+`token_tracker.py report <ticket ID>` does the same append and then prints the summary: steps in the
+order appended, by agent, by model. `qatalyst-ticket-ship` runs it with `--open` once the review is
+done, and with `--final` after the commit, which stamps `endTime` and appends the build, test and commit
+calls as the last steps. A developer can run it any time. A price sheet given to a later `step` or
+`report` also fills in the cost of an already-appended call that had none; nothing else in an appended
+step changes. A run file holds the ticket, its `run` number, executor and total cost, then `steps`
+in the order appended, each with its agent, `appendedAt` and calls: `callId`, fresh, cached and
+cache-write input tokens, output tokens and cost.
+
+**The dashboard.** `.github/token-tracker/serve_report.py` serves `Report.html` at
+`http://127.0.0.1:8765/` (this machine only) and `/api/runs`, which returns every `*.json` in the
+folder (default: the repo's `.logs/token-tracker/ticket_report/`, or `--data-dir`); a file that won't
+parse comes back as an error for that file, never a failure of the page. The page adds every run up
+across tickets: tickets with cost, time and tokens, tickets per day and by type, time and cost per
+step for the latest ten tickets, average time per step in workflow order, cost by step, cost and
+tokens per day, cost by model with cache use, cost by person, and tickets with more than one run
+(retry cost = everything after the first run). It treats Copilot's own helper calls (`title`,
+`progressMessages`, `copilotLanguageModelWrapper/*` and the like) as one "copilot-overhead" step and
+adds up a run's steps of the same name, so a run where the developer ran twice shows one developer
+row. `report --open` starts it in the background with `--no-browser` when nothing answers on the port
+(`TOKEN_TRACKER_DASHBOARD_PORT` changes it) and opens the browser; it never starts it over SSH or
+without a display, and says so. It replaces the per-ticket `token-usage.html` page from before 0.9.0.
 Copilot's trace carries three things per call that the tracker now reads: `gen_ai.usage.cache_read.input_tokens`,
 `gen_ai.usage.cache_creation.input_tokens` and `copilot_chat.copilot_usage_nano_aiu`, its own cost in billionths of
 an AI credit (1 credit = $0.01). The recorded input includes the cache read and write tokens (checked on real
@@ -512,8 +548,10 @@ versus a convention this workflow invented for itself.
     │   ├── qatalyst-ticket-start.prompt.md
     │   └── qatalyst-ticket-ship.prompt.md
     └── token-tracker/
-        ├── scripts/token_tracker.py   mark / collect / report — per-ticket token usage
-        ├── scripts/token_credits.py   price sheet (.xlsx) + token-usage.html/.json -> AI credits per model and agent; stdlib only
+        ├── scripts/token_tracker.py   mark / collect / meta / step / report — per-ticket token usage
+        ├── scripts/token_credits.py   price sheet (.xlsx) + a run file (or an old token-usage.html) -> AI credits per model and agent; stdlib only
+        ├── serve_report.py            the token dashboard: serves Report.html and every run file on 127.0.0.1:8765; stdlib only
+        ├── Report.html                the dashboard page: every ticket's runs added up, read through serve_report.py
         └── vscode-settings.json       the one VS Code setting tracing needs; copied to .vscode/settings.json if the app repo has none
 ```
 
@@ -543,10 +581,10 @@ specs/<bug|feature>/<ticket-id>/
 .logs/token-tracker/
 ├── markers.jsonl         one line per `token_tracker.py mark` — ticket ID + time
 ├── calls.jsonl           every model call copied from Copilot's traces (they expire after 7 days)
-└── <ticket-id>/
-    ├── token-usage.html  the report as a page; opened by report --open
-    └── token-usage.json  ticket, executor, priceUnit, totalCost, start/end time; steps[] per agent with
-                          calls[] (fresh/cached/cache-write input, output, cost)
+└── ticket_report/        what the dashboard reads; one file per ticket run
+    └── <ticket-id>_<run>.json  ticket, run, executor, priceUnit, totalCost, start/end time; steps[]
+                          appended one agent at a time (appendedAt) with calls[] (callId,
+                          fresh/cached/cache-write input, output, cost)
 ```
 
 ### 10.3 Naming conventions: specification compliance

@@ -127,7 +127,7 @@ Repowise's index was used for it. Write it to
 
    ## Workflow checks
    Self-reported by the developer agent from what it was told and what its commands returned.
-   - Token tracking: report written (path) · off · not told (no hand-off received) · failed (reason)
+   - Token tracking: on (steps appended by `qatalyst-ticket-start` after each agent) · off · not told (no hand-off received)
    - Token tracking hand-off: received "on" · received "off" · none received
    - Repowise index: ready at ticket start · developer continued without it
    - Repowise commit hook: installed · not installed · not recorded
@@ -142,13 +142,12 @@ Repowise's index was used for it. Write it to
    ### Not covered or unknown
    Anything the lookups could not reach.
    ```
-   For "Workflow checks", copy what you were told at the start of the run and the outcome of the
-   token report step; write "not recorded" for anything you weren't told. Never infer a check passed.
+   For "Workflow checks", copy what you were told at the start of the run; write "not recorded" for anything you weren't told. Never infer a check passed.
 8. **Tell the developer**, in chat, in a few lines: for a bug, how many passes the analysis took; the
    counts from the Summary and the highest-risk file; a line starting "Team note:" with the path of `outside-app-note.md` when there is one; a line
    starting "Related areas:" naming each
    area that could affect the fix, or "none found"; a line starting "Repowise:" saying whether its
-   index was used (every lookup · some, naming the ones that fell back · none, and why); any token tracking line that is not "report written" or "off"; any stale
+   index was used (every lookup · some, naming the ones that fell back · none, and why); any token tracking line that is not "on" or "off"; any stale
    files with the command to run; and the report's path.
 
 **Without Repowise** (unavailable, or the developer chose to continue without it): still write the

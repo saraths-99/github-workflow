@@ -137,6 +137,16 @@ class Convert(unittest.TestCase):
             ticket, calls = tc.read_usage(p)
             self.assertEqual((ticket, calls[0]["input"], calls[0]["output"]), ("ABC-3", 1000, 5))
 
+    def test_reads_a_call_table_with_extra_columns(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "token-usage.html"
+            p.write_text('<title>Token usage: ABC-1</title><table><tr><th>Time</th><th>Agent</th><th>Model</th>'
+                         '<th class="num">Input</th><th class="num">Cached</th><th class="num">Output</th>'
+                         '<th class="num">Cost (USD)</th></tr><tr><td>t</td><td>dev</td><td>gpt-5</td><td>1,200</td>'
+                         '<td>900</td><td>30</td><td>n/a</td></tr></table>')
+            self.assertEqual(tc.read_usage(p), ("ABC-1", [{"time": "t", "agent": "dev", "model": "gpt-5",
+                                                           "input": 1200, "output": 30}]))
+
     def test_html_without_the_call_table_is_an_error(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "x.html"

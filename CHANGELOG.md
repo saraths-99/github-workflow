@@ -10,6 +10,48 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.9.0] - 2026-11-30
+
+### Added
+- A token dashboard across tickets: `.github/token-tracker/serve_report.py` serves `Report.html` on
+  `http://127.0.0.1:8765/` (this machine only) with every run file in `.logs/token-tracker/ticket_report/`
+  added up: tickets with cost, time and tokens, tickets per day and by type, time and cost per workflow
+  step, cost and tokens per day, cost by model, cost by person, and tickets with more than one run and
+  what the retries cost. Filters by period, person and ticket type; click a ticket for its steps.
+  `--data-dir` points it at a folder of files gathered from several people.
+
+### Changed
+- Usage is written one file per ticket run, `.logs/token-tracker/ticket_report/<ticket ID>_<run>.json`,
+  instead of `.logs/token-tracker/<ticket ID>/token-usage.json`. A run starts at each `mark`, so a ticket
+  resumed after a broken chat has a `_2` file; the file carries its `run` number, and `report --final`
+  stamps the end time of the latest run only. A run with no calls gets no file. Steps are still appended
+  one agent at a time. Files under the old path aren't moved; the first `step` or `report` writes the
+  ticket's run files again from the stored calls.
+- `report --open` starts the dashboard in the background if nothing answers on its port and opens it,
+  in place of the per-ticket `token-usage.html` page, which is no longer written. Over SSH or without a
+  display it says what to run instead. `qatalyst-ticket-ship` passes on the URL.
+
+## [0.8.0] - 2026-11-30
+
+### Changed
+- Token usage is appended one agent at a time instead of being built in one go. New command
+  `token_tracker.py step <ticket ID>`: it collects and appends the ticket's calls that
+  `token-usage.json` doesn't hold yet as new steps, one per agent, and rewrites `token-usage.html`
+  from the file. `qatalyst-ticket-start` and `qatalyst-ticket-ship` run it each time a sub-agent hands
+  back (log analyser, planner, developer, each reviewer and approver, each review-fix run), so the file
+  grows in the order the agents ran, and an agent that ran twice has two steps where it used to have
+  one merged step. Appended steps are never regrouped or moved; a price sheet given later only fills
+  in costs that were missing. `report` does the same append before printing, and its summary and the
+  HTML page gain a "Steps" table in appended order. `token-usage.json` gains `callId` on each call and
+  `appendedAt` on each step; a file without `callId` (from before this) is written again once.
+- `qatalyst-developer` no longer runs `token_tracker.py report` when every task is ticked (the step
+  after it hands back covers it), and the workflow report's "Token tracking" line is now on, off or not told.
+
+### Fixed
+- `token_credits.py` couldn't read the tracker's own `token-usage.html` since the page gained its Cached
+  and Cost columns (0.6.0): it looked for a call table of exactly Time, Agent, Model, Input, Output. It
+  now finds the table by those column names, so both the current page and older five-column pages work.
+
 ## [0.7.0] - 2026-11-27
 
 ### Added
