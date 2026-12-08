@@ -36,11 +36,11 @@ you shouldn't ask for it: judge the artifacts.
    without the fix? A test that passes either way proves nothing.
 5. **Scope.** The diff stays inside `tasks.md`. A small fix that fixes the cause is what the plan asks
    for (see `qatalyst-plan-ticket`'s "Keep it simple"); its size is never a reason for NOT APPROVED, and
-   you don't ask for a broader one. If the ticket's platform scope is Android only (QA says
-   it isn't seen on iOS), the fix must be an Android app change: a diff that relies on a firmware or
+   you don't ask for a broader one. If the ticket's platform scope is iOS only (QA says
+   it isn't seen on Android), the fix must be an iOS app change: a diff that relies on a firmware or
    cloud/backend change, or waits for one, is not approved.
 6. **Leftovers.** Debug code, a disabled check, a hardcoded value or secret, a TODO that stands in for
-   the fix. (A `gradle.properties` line `isLocalBuild=true` is reset by the commit step; ignore it.)
+   the fix. (A `Podfile` or `Podfile.lock` change from the local `USE_LOCAL = true` setup is never committed; ignore it.)
 7. **The fix check.** If `tasks.md` records a "Fix check" finding the developer chose to go past,
    judge the fix as the best available one inside that finding, and say if it is not.
 

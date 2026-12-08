@@ -43,9 +43,9 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
 2. **Review once.** Pick the reviewers from the diff's changed files up front, so none waits for
    another:
    - `qatalyst-code-reviewer`, always.
-   - `qatalyst-security-reviewer` when the diff touches tokens, SQLCipher, Tink, a BLE secure channel
-     or permissions.
-   - `qatalyst-error-handling-reviewer` when the diff touches a service, repository, datasource, BLE
+   - `qatalyst-security-reviewer` when the diff touches tokens, the Keychain, encryption, a BLE secure
+     channel, permissions or entitlements.
+   - `qatalyst-error-handling-reviewer` when the diff touches a service, repository, data source, BLE
      command or API call.
    - `qatalyst-fix-approver`, the independent approval, on its own model (GPT-5.3-Codex). It doesn't
      wait for the reviewers: it judges the same diff. If it can't start because VS Code refuses its
@@ -61,8 +61,9 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    If the code reviewer flags a sensitive or failure-prone area whose reviewer you didn't start, run
    that one too, once. Give each, per repo touched, the unified diff and the paths of `tasks.md`,
    `log-analysis.md` (a bug) and `.logs/<ticket ID>/workflow-report.md`; give them nothing from the
-   developer's chat. Tell them to ignore a `gradle.properties` line that sets `isLocalBuild=true`: it
-   is a local building switch that step 8 resets to `false` before committing, not part of the change.
+   developer's chat. Tell them to ignore a `Podfile` or `Podfile.lock`
+   change that only comes from the developer's local setup (`USE_LOCAL = true`): it is not part of the
+   change and is never committed.
    The code reviewer runs on the fast tier (Claude Haiku 5.5, or GPT-6 Luna on a GPT install); its
    independence comes from its fresh context, and the approver's from its different model.
 
@@ -81,13 +82,9 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    (and passing tests, unless `tasks.md` says `**Tests:** none`) after its last code change in this
    run: the report `qatalyst-ticket-start` passed on, or the fix pass's report in step 3. Otherwise
    (the ship step was started on its own, the developer gave no result, or it reported a failure it
-   then fixed without building again), build once with `isLocalBuild=true` (the developer has it set
-   in each repo's `gradle.properties` while working; if a repo doesn't, pass `-PisLocalBuild=true`)
-   in every repo touched and run the unit tests of the modules the diff touches, or only build when
-   `tasks.md` says `**Tests:** none`. Use the commands in `project-context.md`'s "Build and test
-   commands"; if those are still marked TBD, say which command you're about to run. Where a module's
-   build ignores test failures (see `testing.instructions.md`), read its test report instead of
-   trusting the exit code. Don't ask which tests to run. A failure doesn't stop the step: it goes into
+   then fixed without building again), build once and run the unit tests the diff touches, or only
+   build when `tasks.md` says `**Tests:** none`, the way `build.instructions.md` says. Read the test
+   results rather than trusting that the build succeeded. Don't ask which tests to run. A failure doesn't stop the step: it goes into
    the outcome.
 5. **Say the outcome**, before anything about the commit, as its own line in chat:
    **Workflow outcome: Successful** or **Workflow outcome: Not successful**. It is Successful only when
@@ -99,7 +96,7 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    - the approver gave `Verdict: APPROVED`, or every finding it gave was fixed in step 3.
 
    Otherwise it is Not successful. Under the line, list each reason, one per line, specific enough
-   to act on ("approver finding 2 not fixed: <what>", "unit tests failing in `:app`: <test>", "no
+   to act on ("approver finding 2 not fixed: <what>", "unit tests failing in `KwiksetTests`: <test>", "no
    independent approval: GPT-5.3-Codex and GPT-6.1 Terra both refused"). For a Successful outcome
    whose fixes weren't re-reviewed, add one line: "N review fixes were made and not re-reviewed".
    Add an "Outcome" section with the same lines to `.logs/<ticket ID>/workflow-report.md`.
@@ -116,29 +113,20 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    - **Cancel**: commit nothing. Say the message is saved and `/qatalyst-ticket-ship` picks it up later.
 
    Do nothing in step 8 until they pick "Commit" or "Commit anyway"; that answer approves the message.
-8. On confirmation, **first set `isLocalBuild` to `false`**, then commit. While working, the developer
-   keeps `isLocalBuild=true` in `gradle.properties` in all five repos (the repository table in
-   `architecture.md`); a commit must never carry it. For every one of the five, touched or not:
-   1. Read the repo's `gradle.properties`. If it has an `isLocalBuild` line set to `true`, write
-      `.logs/<ticket ID>/isLocalBuild.json` with each such repo and its line as it was, then change
-      only that line to `isLocalBuild=false`, keeping the file's own spacing (`isLocalBuild = false`
-      if that is how it is written). If the line is already `false` or absent, leave the file alone.
-   2. Commit as below.
-   3. Put every recorded line back as it was, so the developer's local setup is unchanged, and
-      delete the file. Do this also when a commit fails or you stop partway. If you are resuming and
-      the file exists, a broken chat stopped between 1 and 3: finish the commit, then restore.
+8. On confirmation, commit. While working, the developer keeps `USE_LOCAL = true` in the app's
+   `Podfile`, which also rewrites `Podfile.lock`; a commit must never carry that. Don't edit or restore
+   either file: leave them unstaged.
 
-   Then commit in each repo, on the ticket branch (`bug/<ticket ID>-<slug>` or
+   Commit in each repo, on the ticket branch (`bug/<ticket ID>-<slug>` or
    `feature/<ticket ID>-<slug>`, as `qatalyst-ticket-start` named it; if a repo is on another branch,
-   stop and say so). For each repo:
+   stop and say so), SDK repos before the app. For each repo:
    - Stage exactly the files in that repo's `Files:` line in `.logs/<ticket ID>/commit-message.md`,
      plus `specs/<bug|feature>/<ticket ID>/` in whichever repo owns the spec folder (see
      `architecture.md`'s module map; never duplicated across repos). Never `git add -A` or
-     `git commit -a`, and never stage `.logs/` or a file that isn't in the diff. A `gradle.properties`
-     whose only change is the `isLocalBuild` line is not part of the diff and is not staged.
-   - Before committing, run `git diff --cached` and check it holds no `isLocalBuild=true` (with or
-     without spaces). If it does, unstage that file, set the line to `false` and check again; if it
-     still shows `true`, stop and say which repo.
+     `git commit -a`, and never stage `.logs/` or a file that isn't in the diff.
+   - Before committing, run `git diff --cached` and check it holds only this ticket's changes: no
+     `USE_LOCAL = true`, and no local signing or team setting in `project.pbxproj`. If a file mixes the
+     ticket's change with a local one and you can't stage just the ticket's part, stop and say which.
    - Commit with that repo's approved title and body, exactly as approved (write it to a temp file
      and use `git commit -F`). No trailer is added.
    - If the commit fails (a hook, say), show the output and stop. Never retry with `--no-verify`.
@@ -155,8 +143,9 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
 10. Say what was done and what wasn't: the outcome line again, the commit's short hash and title in
     each repo, that **nothing was pushed, no pull request was opened and the ticket wasn't moved**,
     the branch name in each repo for the developer to push and open the pull request themselves, and
-    that `isLocalBuild` was `false` in what was committed and is back to `true` in the working copy
-    of any repo where it was (name them).
+    that `Podfile` and `Podfile.lock` were left out of the commit if they have local changes. When an
+    SDK repo was committed, say that the app picks it up from a non-local build only after the SDK
+    change is merged to its `develop` branch.
 
 ## Rules
 
@@ -165,8 +154,7 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
 - Never run a reviewer or the approver more than once per ship run, and never loop review and fix.
 - Never commit with a message the developer hasn't approved by picking "Commit" or "Commit anyway".
 - Never say the outcome is Successful when one of step 5's conditions doesn't hold.
-- Never commit `isLocalBuild=true` in any repo's `gradle.properties`, and never leave a repo's line
-  changed after the commit step: restore what step 8 recorded.
+- Never commit `USE_LOCAL = true`, and never change the developer's `Podfile` to make a commit.
 - Never push, force-push, amend, open a pull request, read or wait on a Pipelines run, or transition
   the Jira ticket from this skill.
 - Never wait silently on a local build or a test run. If a build or test command has printed nothing

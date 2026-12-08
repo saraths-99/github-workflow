@@ -1,7 +1,7 @@
 ---
 name: qatalyst-error-handling-reviewer
 description: >
-  Reviews diffs that touch a service, repository, datasource, BLE command,
+  Reviews diffs that touch a service, repository, data source, BLE command,
   or API call for how they handle failure. Read-only — never edits code.
   Runs once per ship when the changed files touch one of these areas (or
   code-reviewer flags it).
@@ -23,20 +23,17 @@ from the changed files, or when `qatalyst-code-reviewer` flags one. You review, 
 Use `qatalyst-code-lookup` to find how the surrounding code already handles failure for this layer, so
 you're checking against the project's real pattern, not an assumed one.
 
-- **No thrown exceptions for expected failure** — a service or repository function that can fail
-  returns `Result<T, ModuleError>` (`kotlin-result`), per `kotlin.instructions.md` and
-  `data-layer.instructions.md`. Exceptions are for programmer errors only, never a reachable failure
-  path like a network error, a timeout, or a parse failure.
-- **No silently swallowed failure** — a caught error or a `.onFailure` branch either propagates into
-  the returned `Result` or is deliberately absorbed with a comment stating why; it never just logs
-  and continues as if the operation succeeded (e.g. marking a migration or write "completed" in the
-  success branch of a failure handler).
+- **Failures reach the caller** — a call that can fail completes its publisher with an error (or
+  returns the module's error type), per `swift.instructions.md` and `data-layer.instructions.md`. No
+  `try!` or force unwrap on a reachable failure such as a network error, a timeout or a parse failure.
+- **No silently swallowed failure** — `try?`, `replaceError`, `catch` returning an empty value, or an
+  ignored `.failure` in `receiveCompletion` is deliberate and commented; it never carries on as if the
+  operation succeeded (e.g. marking a migration or write "completed").
+- **Stuck state** — a failure resets loading flags and leaves the screen usable; a long-lived pipeline
+  isn't ended for good by one error.
 - **BLE commands** — every command has an explicit timeout, and every failure path (including the
-  timeout) is mapped into `Result<T, ModuleError>` before it reaches the repository layer; no bare
-  GATT callback surfaces past the module boundary. See `ble-halo.instructions.md` /
-  `ble-gdo.instructions.md`.
-- **API calls** — the repository method returns `Result<T, ModuleError>` on both the success and the
-  failure path; no raw DTO or GraphQL type leaks past the repository boundary in either case.
+  timeout) reaches the caller. See `ble-halo.instructions.md` / `ble-gdo.instructions.md`.
+- **API calls** — no raw response or GraphQL type leaks past the service on success or failure.
 - **Test coverage matches the failure paths that exist** — if `qatalyst-test-writer`'s test for this
   diff only exercises the happy path, flag it: a new BLE command needs a timeout test and at least
   one error mapping covered; a new API call needs a failure-response case, not just a happy-path

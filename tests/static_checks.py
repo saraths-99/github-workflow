@@ -198,10 +198,7 @@ def _spec_templates_check():
 
 @check("MCP configuration files are valid and contain no token")
 def _mcp_files_check():
-    files = [
-        ROOT / ".mcp.json",
-        ROOT / ".github/mcp/jetbrains-mcp.example.json",
-    ]
+    files = [ROOT / ".mcp.json"]
     problems = []
     secret_key_re = re.compile(r"(?i)(token|secret|api[_-]?key)")
 

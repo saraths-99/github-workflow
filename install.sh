@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Installs/updates the Agentic AI-SDLC workflow from this repo into an app repo.
+# Installs/updates the iOS Agentic AI-SDLC workflow from this repo into an app repo.
 #
 # Usage, from inside the app repo (the common case):
-#   curl -fsSL https://raw.githubusercontent.com/saraths-99/github-workflow/develop/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/saraths-99/github-workflow/develop-halo-ios/install.sh | bash
 #
 # Or, with a local checkout of this repo:
 #   /path/to/github-workflow/install.sh [--provider claude|gpt] [target-repo-path]
@@ -21,13 +21,13 @@
 #   - Overwrites the *mechanism* files (agents, instructions, skills, prompts,
 #     log-analyser scripts, token-tracker) with the latest from this repo -- these
 #     are maintained here, not hand-edited per app repo, so a later re-run is how you pick up a fix.
+#     In .github/prompts only this workflow's own prompts are replaced; the app's others stay.
 #   - Never overwrites the *project data* files if they already exist: copilot-instructions.md
 #     (your settings block, module map, key rules),
 #     project-context.md, architecture.md,
 #     .mcp.json (which may contain other project servers), and anything under specs/ (ticket data).
-#   - Installs only what the workflow uses in the app repo. Reference material -- the JetBrains MCP
-#     snippet, docs/field-sources.md -- stays in this repo, and copies
-#     left by an older install are removed.
+#   - Installs only what the workflow uses in the app repo. Reference material
+#     (docs/field-sources.md) stays in this repo.
 #   - Leaves everything git-tracked in the target repo, so `git status`/`git diff` shows exactly
 #     what changed and the run is trivially reversible.
 #   - Points every agent's and prompt's `model:` line at the chosen provider (set-models.py).
@@ -37,7 +37,7 @@
 set -euo pipefail
 
 REPO_URL="https://github.com/saraths-99/github-workflow.git"
-BRANCH="develop"
+BRANCH="develop-halo-ios"
 
 PROVIDER="${WORKFLOW_PROVIDER:-}"
 TARGET_ARG=""
@@ -101,6 +101,13 @@ sync_dir() {
   cp -R "$SRC/$1" "$TARGET/$1"
 }
 
+sync_prompts() {
+  # The app repo may keep prompts of its own here, so replace only this workflow's.
+  mkdir -p "$TARGET/.github/prompts"
+  rm -f "$TARGET/.github/prompts/qatalyst-"*.prompt.md "$TARGET/.github/prompts/log-analyser.prompt.md"
+  cp -R "$SRC/.github/prompts/." "$TARGET/.github/prompts/"
+}
+
 keep_if_present() {
   # Copies $SRC/$1 to $TARGET/$1 only if the target doesn't already have it.
   if [ -e "$TARGET/$1" ]; then
@@ -115,7 +122,7 @@ echo "Syncing workflow mechanism ..."
 sync_dir .github/agents
 sync_dir .github/instructions
 sync_dir .github/skills
-sync_dir .github/prompts
+sync_prompts
 sync_dir .github/log-analyser/scripts
 sync_dir .github/token-tracker
 # The files here carry Claude's models; switch them to GPT's when that was chosen.
@@ -129,18 +136,6 @@ cp -R "$SRC/specs/.templates/." "$TARGET/specs/.templates/"
 cp "$SRC/.github/workflow-guide.md" "$TARGET/.github/workflow-guide.md"
 mkdir -p "$TARGET/docs"
 cp "$SRC/docs/workflow-design.md" "$TARGET/docs/workflow-design.md"
-
-# Reference material an older install copied in; it stays in this repo now.
-rm -rf "$TARGET/.github/mcp"
-rm -f "$TARGET/docs/field-sources.md"
-# The workflow no longer ships guard hooks; remove the files an older install copied in. A
-# hooks/sensitive-paths.txt is left alone (it is the app repo's own data) and can be deleted by hand.
-rm -f "$TARGET/.github/hooks/guards.json" "$TARGET/.github/hooks/hook-protocol.md"
-for guard in format-kotlin block-force-push protect-secrets guard-context-docs; do
-  rm -f "$TARGET/.github/hooks/scripts/$guard.sh" "$TARGET/.github/hooks/scripts/$guard.ps1"
-done
-rm -f "$TARGET/.github/hooks/scripts/guards.py"
-rmdir "$TARGET/.github/hooks/scripts" "$TARGET/.github/hooks" 2>/dev/null || true
 
 echo "Preserving project data (only added if missing) ..."
 keep_if_present .github/copilot-instructions.md
@@ -179,5 +174,5 @@ EOF
 echo
 echo "Done. Review with 'git status' / 'git diff' in $TARGET, then commit."
 if [ ! -f "$TARGET/.github/copilot-instructions.md" ] || grep -q 'FILL IN' "$TARGET/.github/copilot-instructions.md" 2>/dev/null; then
-  echo "Next: fill in copilot-instructions.md's settings block, and draft project-context.md/architecture.md (see https://github.com/saraths-99/github-workflow/blob/develop/docs/field-sources.md)."
+  echo "Next: fill in copilot-instructions.md's settings block, and draft project-context.md/architecture.md (see https://github.com/saraths-99/github-workflow/blob/develop-halo-ios/docs/field-sources.md)."
 fi

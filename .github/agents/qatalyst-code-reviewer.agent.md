@@ -38,6 +38,8 @@ change, not you.
 - **The specs-only rule** — confirm that `qatalyst-bug-planner`/`qatalyst-feature-planner` and
   `qatalyst-log-analyser` only ever touched files under `specs/`, never production code, in this
   ticket's history. Flag it if any of them did.
+- No `Podfile`, `project.pbxproj`, signing or
+  entitlement change slipped into the diff unasked (`build.instructions.md`).
 - Change risk, using `qatalyst-code-lookup`: hotspots touched, dependents of a changed class, test
   coverage gaps around the diff. Repowise's dead-code/health findings are advisory only — never
   block a ticket on those alone.
@@ -54,12 +56,12 @@ out anything that isn't worth a fix. If nothing is wrong, say so explicitly.
 `qatalyst-ticket-ship` usually starts the security and error-handling reviewers itself, from the
 changed files. Still flag the area when you see it, so it can start one it missed.
 
-Flag the ticket for `qatalyst-security-reviewer` if the diff touches tokens, SQLCipher, Tink, a BLE
-secure channel, or permissions — don't review those areas yourself even if you think you could.
+Flag the ticket for `qatalyst-security-reviewer` if the diff touches tokens, the Keychain, encryption, a BLE
+secure channel, permissions or entitlements — don't review those areas yourself even if you think you could.
 
 ## When to bring in `qatalyst-error-handling-reviewer`
 
 Flag the ticket for `qatalyst-error-handling-reviewer` if the diff touches a service, repository,
-datasource, BLE command, or API call — i.e. any function that can fail. Don't review the
+data source, BLE command, or API call — i.e. any function that can fail. Don't review the
 failure-handling correctness of those areas yourself even if you think you could; the checklist
 above still applies to everything else in the diff.

@@ -1,13 +1,11 @@
 # Workflow guide
 
 How to use this workflow day to day. It's installed into your app repo by `install.sh`, so it's here
-when you need it: setting up Repowise and the MCP servers, what differs between VS Code, Android
-Studio and the Copilot CLI, and the daily ticket flow, from starting a ticket to its local commit.
+when you need it: setting up Repowise and the MCP servers, running in VS Code, and the daily ticket
+flow.
 
-Installing and updating the workflow itself is covered in the
-[workflow repo's README](https://github.com/saraths-99/github-workflow/blob/develop/README.md), and the full design reference is in
-[`docs/workflow-design.md`](../docs/workflow-design.md). Don't edit this file in the app repo: every
-install overwrites it.
+**iOS:** the workflow runs in VS Code. Builds and tests run in its terminal and need a Mac. Log
+analysis isn't ported yet: a bug ticket offers to continue without it.
 
 ## Repowise (optional)
 
@@ -104,21 +102,12 @@ the registry entry, so only one Atlassian server is listed.
 servers don't show up there, add them by hand: Copilot settings › **MCP servers** › add each one,
 with the same name, URL or command as in `.mcp.json`.
 
-**Android Studio.**
-1. In the Copilot chat, choose **Local** from the agent options (Copilot / Cloud / Local). The
-   Local agent loads the app repo's `.mcp.json`; the others don't run against your machine.
-2. If the servers still aren't there, add them yourself: Copilot settings › **MCP servers** › add
-   each one. That file uses a slightly different layout (`servers`, with headers under
-   `requestInit`); [`.github/mcp/jetbrains-mcp.example.json`](https://github.com/saraths-99/github-workflow/blob/develop/.github/mcp/jetbrains-mcp.example.json)
-   in this repo has it ready to copy.
-3. Sign in to Atlassian when the server says it needs authorization.
-
 **Copilot CLI.** It reads the repo's `.mcp.json` too; servers of your own go in
 `~/.copilot/mcp-config.json`.
 
 **Signing in to Atlassian.** The browser sign-in is the default. If your company uses API tokens
 instead, add `"Authorization": "Basic <base64 of email:api-token>"` as a header in your *own*
-config (VS Code's user MCP settings, Android Studio's `mcp.json`) — never in the repo's `.mcp.json`,
+config (VS Code's user MCP settings) — never in the repo's `.mcp.json`,
 and never commit it.
 
 **If something doesn't connect:**
@@ -131,57 +120,15 @@ and never commit it.
   retired `https://mcp.atlassian.com/v1/sse`. Install never overwrites `.mcp.json`, so change that
   URL to `https://mcp.atlassian.com/v2/mcp` by hand.
 
-## Your IDE at a glance
+## Running in VS Code
 
-The workflow runs in three places, and they don't all support the same things. Find yours here;
-the detail behind each row is in the sections named.
+1. Run the install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop-halo-ios/README.md#2-one-time-setup)), then fill in the settings block.
+2. Open the folder holding the repos in VS Code.
+3. Start each MCP server from **MCP: List Servers** and sign in to Atlassian when asked (see [MCP servers](#mcp-servers)).
+4. To track tokens, add the one setting and reload the window (see [Token usage per ticket](#token-usage-per-ticket-beta--works-in-vs-code)).
+5. Start a ticket with `/qatalyst-ticket-start <ticket ID>` or the `qatalyst-ticket` agent.
 
-| | VS Code | Android Studio | Copilot CLI |
-|---|---|---|---|
-| **Switch on first** | Nothing | Agent Skills (Settings › GitHub Copilot › Chat › Agent; a preview feature), and choose **Local** in the agent options | Nothing |
-| **MCP servers** | `.mcp.json` is read automatically | The Local agent loads `.mcp.json`; otherwise add them by hand from the example file (see [MCP servers](#mcp-servers)) | `.mcp.json`, plus your own in `~/.copilot/mcp-config.json` (see [MCP servers](#mcp-servers)) |
-| **How it asks you** | `askQuestions` (click an option) | `ask_questions` (click an option) | `ask_user` |
-| **Agent picker** | Only `qatalyst-ticket` shows | Only `qatalyst-ticket` shows | n/a |
-| **`model:` pinning** | Works | Not confirmed; if ignored, pick the deep-tier model in the chat yourself | Not confirmed |
-| **Token tracking (beta)** | Works | Skipped (VS Code only) | Skipped (VS Code only) |
-| **Log download from Jira** | Not yet confirmed | Seen to fail: the agent isn't given the Atlassian `executeRead` and `discover` tools, so you save the log by hand (see below) | Not confirmed |
-
-"Not confirmed" means the docs don't know yet, not that it fails. If you find out on a real run,
-update that cell.
-
-**VS Code**
-
-1. Run the install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop/README.md#2-one-time-setup)), then fill in the settings block and the two context docs.
-2. Start each MCP server from **MCP: List Servers** and sign in to Atlassian when asked (see [MCP servers](#mcp-servers)).
-3. To track tokens, add the one setting and reload the window (see [Token usage per ticket](#token-usage-per-ticket-beta--works-in-vs-code)).
-4. Start a ticket with `/qatalyst-ticket-start <ticket ID>` or the `qatalyst-ticket` agent.
-
-<!-- Screenshots to add: docs/images/vscode-mcp-list-servers.png, docs/images/token-report.png -->
-
-**Android Studio**
-
-1. Run the install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop/README.md#2-one-time-setup)), then fill in the settings block and the two context docs.
-2. Turn on Agent Skills, then choose **Local** in the Copilot chat's agent options. Without
-   Agent Skills the agents run without their instructions.
-3. If the MCP servers don't appear, add them from
-   [`.github/mcp/jetbrains-mcp.example.json`](https://github.com/saraths-99/github-workflow/blob/develop/.github/mcp/jetbrains-mcp.example.json) and sign in
-   to Atlassian (see [MCP servers](#mcp-servers)).
-4. Pick the deep-tier model of the provider you installed (Claude Sonnet 5.5, or GPT-5.6 Sol) in the
-   chat's model picker before starting, since `model:` pinning isn't confirmed here.
-5. Expect no token report; review commands and edits yourself.
-6. For a bug ticket with a log, download the attachment from Jira yourself into
-   `.logs/<ticket ID>/raw/` (keep its file name) before the log analysis starts. On a real run, the log analyser
-   reported that Android Studio gave it no `executeRead` or `discover` tool, so it couldn't download the
-   attachment and asked for the file to be saved there. Once the file is there, tell it and it carries on.
-7. Start a ticket the same way: `/qatalyst-ticket-start <ticket ID>` or the `qatalyst-ticket` agent.
-
-<!-- Screenshots to add: docs/images/as-agent-skills-setting.png, docs/images/as-local-agent.png -->
-
-**Copilot CLI**
-
-1. Run the install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop/README.md#2-one-time-setup)). The CLI reads `.mcp.json` by itself.
-2. Start it from the app repo's root and begin a ticket with `/qatalyst-ticket-start <ticket ID>`;
-   the questions come as `ask_user` prompts.
+The Copilot CLI also reads `.mcp.json` and asks with `ask_user`; token tracking doesn't run there.
 
 ## Daily workflow
 
@@ -226,13 +173,13 @@ handing off to another, never by picking it yourself.
    nothing implemented. "Go with a fix anyway" plans the best fix the finding allows, notes the finding
    at the top of `tasks.md`'s Open questions, and repeats it in the commit message. Run
    `/qatalyst-ticket-start <ticket ID>` again later to be asked again.
-   **Tickets that say "not observed on iOS".** If the ticket says so (for example "iOS Behaviour: Issue
-   is not observed in iOS"), the workflow treats it as an Android issue: the same firmware and cloud
-   work on iOS, so the log analysis and the plan look for the cause and the fix in the Android app,
-   including workarounds for Android platform quirks. It will not plan a firmware or cloud/backend
+   **Tickets that say "not observed on Android".** If the ticket says so (for example "Android Behaviour: Issue
+   is not observed in Android"), the workflow treats it as an iOS issue: the same firmware and cloud
+   work on Android, so the plan looks for the cause and the fix in the iOS app,
+   including workarounds for iOS platform quirks. It will not plan a firmware or cloud/backend
    change as the fix, even if one is possible; those only appear in the report's related areas,
    marked "not a fix target". Only a clear statement in the ticket counts. If the ticket doesn't say,
-   or says the issue is also on iOS, nothing changes.
+   or says the issue is also on Android, nothing changes.
    **When the cause is outside the app.** If the evidence points at the lock's firmware, the backend or
    an SDK (and the ticket isn't "not observed on iOS"), the planner also writes a note for that team to
    `.logs/<ticket ID>/outside-app-note.md`: what was seen with a few redacted log lines, what the app
@@ -263,7 +210,7 @@ stands, ticked off as each step ends:
 9. Committed
 
 Each step shows done, skipped (with why: a feature ticket skips 2 and 3) or failed (with why). In VS
-Code it is Copilot Chat's own todo list, updated live in the chat; in Android Studio and the Copilot
+Code it is Copilot Chat's own todo list, updated live in the chat; in the Copilot
 CLI it is printed as a markdown checklist each time a step ends. It is also saved to
 `.logs/<ticket ID>/progress.md`, so you can open it any time, and a resumed ticket shows it first.
 
@@ -277,12 +224,11 @@ continue that task keeping its changes, restart it with the changes stashed, or 
 
 **One flow, no typing.** From the command (or the picker) to the local commit, the ticket runs as one flow.
 Wherever it stops for you, it asks a question with options to click — approve the plan, skip log
-analysis for a UI-only bug, commit — using VS Code's `askQuestions` tool, `ask_questions` in
-Android Studio, or `ask_user` in the Copilot CLI; the only answer you ever type is what to change when you ask for changes to
+analysis for a UI-only bug, commit — using VS Code's `askQuestions` tool, or `ask_user` in the Copilot CLI; the only answer you ever type is what to change when you ask for changes to
 `tasks.md`, and what to change in the commit message if you ask to. Approving a terminal command (Allow / Allow all) is Copilot's own prompt. The
 `qatalyst-ask-developer` skill holds every question and its options.
 
-**Models.** You don't pick a model, only a provider, once, when you install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop/README.md#2-one-time-setup)). With Claude,
+**Models.** You don't pick a model, only a provider, once, when you install (see the [install steps](https://github.com/saraths-99/github-workflow/blob/develop-halo-ios/README.md#2-one-time-setup)). With Claude,
 starting a ticket switches the chat to Claude Sonnet 5.5, which also runs log analysis, planning and
 `qatalyst-developer`; the security and error-handling reviewers run on Claude Sonnet 5.5
 (falling back to Sonnet 5), and the code reviewer and every test writer, the router included, on Claude
@@ -295,17 +241,11 @@ model isn't offered, the agent uses the next one in its list, or the chat's mode
 chat to a cheaper model partway through: VS Code won't start a sub-agent on a model that costs more
 than the chat's, and the step fails with "exceeds the current model's cost tier".
 
-**In Android Studio:** turn on Agent Skills first (Settings › GitHub Copilot › Chat › Agent; it's a
-preview feature) — the ticket flow, planning and the questions are all skills, and without them the
-agents run without their instructions. Android Studio's Copilot chat asks its questions with its
-own `ask_questions` tool. Its agent picker hides agents by `x-github-copilot-invoke-policy` rather
-than `user-invocable`, so every agent here sets both — only `qatalyst-ticket` shows in either IDE.
-
 ### Implementation & testing
 
 Developers work `tasks.md` one task at a time. `qatalyst-developer` implements; `qatalyst-test-writer`
 covers it with
-tests. Project skills (`/qatalyst-new-screen`, `/qatalyst-new-ble-command`, `/qatalyst-new-api-call`, `/qatalyst-room-migration`) handle
+tests. Project skills (`/qatalyst-new-screen`, `/qatalyst-new-ble-command`, `/qatalyst-new-api-call`, `/qatalyst-storage-migration`) handle
 the per-layer detail; `/qatalyst-new-feature` orchestrates all of them for a task that spans the stack.
 Once the last task is ticked, `qatalyst-developer` writes a workflow report to
 `.logs/<ticket ID>/workflow-report.md`: for a bug, how many passes the log analysis took to reach
@@ -348,10 +288,10 @@ yourself. It is built to be quick: everything runs once and it asks you one ques
    mentioned. The workflow report gets an "Outcome" section with the same lines.
 6. **Asks once**, showing the outcome, each repo's commit title and message, and the files: Commit
    ("Commit anyway" when it wasn't successful, and the message then says what's open), Change the
-   message (type what to change), or Cancel. On Commit it sets `isLocalBuild=false` in
-   `gradle.properties` in all five repos (you keep it `true` while working), commits in each repo,
-   staging only the ticket's files and its spec folder, and puts `isLocalBuild` back to `true`
-   afterwards. It tells you the commit and the branch name, and that nothing was pushed. Where token
+   message (type what to change), or Cancel. On Commit it commits in each repo,
+   SDK repos first, staging only the ticket's files and its spec folder. Your local `Podfile`
+   (`USE_LOCAL = true`) and `Podfile.lock` are left unstaged and untouched.
+   It tells you the commit and the branch name, and that nothing was pushed. Where token
    tracking is on, it then adds the last calls to the ticket's run file; open the dashboard with
    `report --open` when you want it.
 
@@ -366,7 +306,7 @@ as the files haven't changed since.
 ### Token usage per ticket (Beta — works in VS Code)
 
 The workflow can report how many tokens a ticket used, split by agent and sub-agent and by model.
-This feature is in beta and runs in VS Code only: in Android Studio or the Copilot CLI the workflow
+This feature is in beta and runs in VS Code only: in the Copilot CLI the workflow
 skips it and creates no tracker files.
 It reads only what Copilot records on your own machine; nothing is uploaded, and your prompts and
 code are never recorded. Requires Python 3.9 or newer.
@@ -389,8 +329,8 @@ and that is normal: it has to be added by hand to a settings JSON file, either y
    `~/Library/Application Support/Code/User/globalStorage/github.copilot-chat/` on macOS).
 
 If it doesn't, check the setting isn't underlined with "Unknown configuration setting" (the
-Copilot Chat extension is too old, so update it), and that you're in VS Code and not Android
-Studio or the CLI. Only chats held after this are recorded, so a ticket worked before the file
+Copilot Chat extension is too old, so update it), and that you're in VS Code and not
+the CLI. Only chats held after this are recorded, so a ticket worked before the file
 existed reports 0 model calls; start it again to get numbers.
 
 **Where it goes:** one file per run of a ticket, all in one folder,

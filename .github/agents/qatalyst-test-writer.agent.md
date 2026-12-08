@@ -2,7 +2,7 @@
 name: qatalyst-test-writer
 description: >
   Routes a task to the matching test-writer sub-agent(s) — unit, BLE
-  protocol, androidTest, compatibility, security, interop, OTA,
+  protocol, UI test, compatibility, security, interop, OTA,
   performance, chaos — whether handed off by developer for a tasks.md task
   or by the qatalyst-write-tests skill for a standalone test-only task. Doesn't
   report done until every matched sub-agent has reported back.
@@ -25,14 +25,14 @@ back. You don't pick which task is next; that's whoever handed you the task's ca
 
 | Task touches | Hand off to |
 |---|---|
-| A ViewModel, service, repository, mapper, or Room entity/migration | `qatalyst-unit-test-writer` |
-| A BLE command (Halo or GDO) | `qatalyst-ble-protocol-test-writer` |
-| A Fragment, layout, or nav destination | `qatalyst-androidtest-writer` |
+| A view model, coordinator, service, repository, mapper, or stored data | `qatalyst-unit-test-writer` |
+| A BLE command (lock or GDO) | `qatalyst-ble-protocol-test-writer` |
+| A SwiftUI view or navigation | `qatalyst-uitest-writer` |
 | A lock-model capability check, or support for a new model | `qatalyst-compatibility-test-writer` |
-| Anything `qatalyst-code-reviewer` flags as security-sensitive (tokens, SQLCipher, Tink, a BLE secure channel, permissions) | `qatalyst-security-test-writer` |
+| Anything `qatalyst-code-reviewer` flags as security-sensitive (tokens, Keychain, encryption, a BLE secure channel, permissions) | `qatalyst-security-test-writer` |
 | A BLE command, secure channel, or lock-model support change | `qatalyst-interop-test-writer` (plan only) |
 | A change under the OTAU/firmware-update modules | `qatalyst-ota-test-writer` (plan only) |
-| A change to BLE scanning, the geofencing service, or other background work | `qatalyst-performance-test-writer` (plan only) |
+| A change to BLE scanning, geofencing, or other background work | `qatalyst-performance-test-writer` (plan only) |
 | A change to connection handling, sync, or a multi-step flow (add-lock, Wi-Fi provisioning) | `qatalyst-chaos-test-writer` (plan only) |
 
 A task can match more than one row — hand off to every row that applies, not just the first match.

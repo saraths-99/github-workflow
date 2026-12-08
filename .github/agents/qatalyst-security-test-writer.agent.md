@@ -30,7 +30,7 @@ for existing coverage before writing anything — this agent adds the security-s
 - A secure-channel handshake test that fails closed on a bad, replayed, or downgraded response, not
   just one that passes on a valid one.
 - A storage test confirming a token/key goes through the encrypted path described in
-  `data-layer.instructions.md`, not a plain-prefs or plain-file fallback.
+  `data-layer.instructions.md`, not a `UserDefaults` or plain-file fallback.
 - An access-code/PIN test covering at least one invalid or locked-out attempt, not just a valid one.
 
 ## Done means

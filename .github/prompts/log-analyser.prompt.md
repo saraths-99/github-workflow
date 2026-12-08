@@ -9,6 +9,9 @@ Optional manual entry point — `qatalyst-ticket-start` now runs this automatica
 issue type matches its matched Jira project's `bug_issue_types`, so you only need this directly if
 you want to look at the logs before deciding to start the ticket at all.
 
+**Log analysis isn't ported to iOS yet** (the scripts read Android's `logcat` format): the agent says so
+and stops. The steps below apply once it is ported.
+
 Run the `qatalyst-log-analyser` agent on the ticket ID given as an argument:
 
 1. Intake the ticket **in full** via Atlassian Rovo MCP — description, every comment and the

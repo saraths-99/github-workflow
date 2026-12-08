@@ -45,7 +45,7 @@ below filled out.
 - **Modules/classes touched:** <!-- what's added or changed, and why -->
 - **BLE changes:** <!-- Halo or GDO -->
 - **API changes:** <!-- REST and/or AppSync -->
-- **Database changes:** <!-- Room entity/DAO + migration version step -->
+- **Database changes:** <!-- Core Data model version, Realm schemaVersion, or UserDefaults/Keychain key + migration -->
 - **Risks:** <!-- what could break: an existing caller, an encrypted-storage invariant, a BLE
   secure-channel assumption, a module boundary crossing -->
 
@@ -67,7 +67,7 @@ below filled out.
 <!-- One block per task. Tick the checkbox only once its code AND test both exist and pass locally (when Tests: none, once its code builds). -->
 
 - [ ] **Task 1 — <short description>**
-      Skill: <qatalyst-new-screen | qatalyst-new-ble-command | qatalyst-new-api-call | qatalyst-room-migration | qatalyst-new-feature>
+      Skill: <qatalyst-new-screen | qatalyst-new-ble-command | qatalyst-new-api-call | qatalyst-storage-migration | qatalyst-new-feature>
       Test: <what test-writer covers — which acceptance criteria and edge cases; leave this line out when Tests: none>
 
 - [ ] **Task 2 — <short description>**

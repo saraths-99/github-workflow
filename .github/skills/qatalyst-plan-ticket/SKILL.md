@@ -24,13 +24,13 @@ what's specific to a bug or a feature; this skill is the shared mechanics of bui
    no-log stub (no attachment, developer confirmed UI-only, log analysis skipped), there is no root
    cause to fold in — step 2 is where you find one instead of re-investigating logs that don't
    exist.
-   Take the ticket's **platform scope** from `qatalyst-jira-ticket-intake` (Android only · also on iOS
-   · not stated); see "Android-only tickets" below.
+   Take the ticket's **platform scope** from `qatalyst-jira-ticket-intake` (iOS only · also on Android
+   · not stated); see "iOS-only tickets" below.
 2. Use `qatalyst-code-lookup` to ground every claim in the real code — callers, existing signatures,
    and why a pattern is the way it is before changing anything near it. For a no-log bug ticket,
    this step *is* the root-cause investigation: use the ticket's description, comments, and any
    screenshot to identify the affected screen/component, then use `qatalyst-code-lookup` and the
-   relevant `.github/instructions/` file (`xml-ui.instructions.md` for most UI issues) to pinpoint
+   relevant `.github/instructions/` file (`swiftui.instructions.md` for most UI issues) to pinpoint
    the exact file and cause before writing Approach — a vague "investigate the UI" approach isn't
    acceptable here any more than it would be for a log-backed bug.
 3. **Fix check**, before writing anything (see the section below). Only when it finds nothing wrong,
@@ -71,8 +71,8 @@ two candidate causes, give each its easiest fix, and put the one with the easier
 
 **A small fix gets no tests by default.** A fix is small when all of these hold: one task; at most
 2 files in one repo and about 20 changed lines; no new file or class; and it changes none of a
-signature other modules call, a Room entity or migration, a BLE command or secure channel, Koin
-wiring, or security-sensitive code (tokens, keys, crypto, permissions). Draft a small fix with
+signature other modules call, stored data or its migration, a BLE command or secure channel,
+dependency wiring, or security-sensitive code (tokens, keys, crypto, permissions). Draft a small fix with
 `**Tests:** none`: no Test lines, no edge-case ties, and for a bug the manual check that shows it
 fixed under Open questions in place of the reproducing test. At the Gate, **No tests for this
 ticket** is then the recommended option. On "Write tests", set `**Tests:** write` and add what
@@ -90,18 +90,18 @@ no new mechanism, no defensive changes the evidence doesn't point to. Say the co
 What & why, name the manual check that would confirm the fix, and list the bigger fixes as
 alternatives under Open questions. The small-fix rule above then applies as usual.
 
-## Android-only tickets
+## iOS-only tickets
 
-When the platform scope is **Android only** (QA says the issue is not seen on iOS), the fix is a
-change in the Android app repos and nothing else. iOS runs against the same lock firmware and cloud
+When the platform scope is **iOS only** (QA says the issue is not seen on Android), the fix is a
+change in the iOS app repos and nothing else. Android runs against the same lock firmware and cloud
 and works, so those are not where the difference is. Don't plan a firmware or cloud/backend change
 as the fix, don't make "ask the firmware or backend team to change it" a task, and don't choose a
-firmware or cloud route even when one is possible. Look for what Android does differently: the BLE
-stack and its timing, permissions, lifecycle and background limits, threading, OEM behaviour, and the
-app's own handling of a response the other platform copes with. A workaround for an Android
-platform quirk is an Android fix and is fine. Say in What & why that the ticket is Android only and
+firmware or cloud route even when one is possible. Look for what iOS does differently: the BLE
+stack and its timing, permissions, lifecycle and background limits, threading, differences between iOS versions, and the
+app's own handling of a response the other platform copes with. A workaround for an iOS
+platform quirk is an iOS fix and is fine. Say in What & why that the ticket is iOS only and
 why the plan stays in the app. Firmware, cloud and backend areas still go in the report's related
-areas, marked "not a fix target: not observed on iOS". For "also on iOS" or "not stated", plan as
+areas, marked "not a fix target: not observed on Android". For "also on Android" or "not stated", plan as
 usual and let the fix check weigh firmware and cloud.
 
 ## Fix check
@@ -115,9 +115,9 @@ only when you can point at evidence; a hunch is not a finding, and most tickets 
   is already done.
 - **Blocked.** The fix would need something the app can't do: an OS or platform restriction, a
   store policy (Google Play and the like), a permission the app can't be granted, a limit in
-  firmware, a third-party SDK or a backend outside these repos. On an Android-only ticket a
+  firmware, a third-party SDK or a backend outside these repos. On an iOS-only ticket a
   firmware or backend limit is not a blocker for the fix check: the app change is still the fix, so
-  look for an Android-side one first. Cite where you read it: the code, a
+  look for an iOS-side one first. Cite where you read it: the code, a
   ticket comment, or a linked page. Never assert a policy or platform rule from memory; if you
   can't cite it, or aren't sure it applies, that is **Ambiguous**, not Blocked.
 - **Ambiguous.** After steps 1 and 2 you still can't name the file and the change with evidence:
@@ -140,7 +140,7 @@ sub-agent and can't ask, return the finding, its evidence and those options to
   already fixed → only what the code still lacks (an uncovered caller, a missing test), saying what
   the code already does; blocked → the best workaround inside the limitation, never one that breaks
   the cited policy or permission, with the risk and the manual check named; ambiguous → the most
-  likely fix, kept small per "Keep it simple", with the readings you didn't pick listed as alternatives. On an Android-only ticket
+  likely fix, kept small per "Keep it simple", with the readings you didn't pick listed as alternatives. On an iOS-only ticket
   every one of these stays an app change; never a firmware or backend change. If nothing is left to
   change, say so and stop instead of inventing a task.
   Delete `no-fix.md` if it exists. The team note below is written either way.
@@ -148,16 +148,16 @@ sub-agent and can't ask, return the finding, its evidence and those options to
 ## Note for the team outside the app
 
 When the cause, or a candidate cause, sits outside the app (the lock's firmware, the cloud or
-backend, or a third-party SDK) and the ticket's platform scope is not Android only, write
+backend, or a third-party SDK) and the ticket's platform scope is not iOS only, write
 `.logs/<ticket ID>/outside-app-note.md` (git-ignored): a note the developer can paste to that team.
 Write it whichever way the fix check goes, and when `log-analysis.md` ranks such a cause even if the
-fix check found nothing. Skip it when nothing points outside the app, and on an Android-only
+fix check found nothing. Skip it when nothing points outside the app, and on an iOS-only
 ticket, where firmware and the cloud aren't suspects. Use these headings, and write "not stated" for
 anything the ticket, the log or the code doesn't give you:
 
 ```
 # Note for the <firmware | backend | SDK vendor> team — <ticket ID>
-Ticket: <ID and title> · Lock model: · Firmware version: · App version: · Phone and Android version:
+Ticket: <ID and title> · Lock model: · Firmware version: · App version: · Phone and iOS version:
 
 ## What was seen
 The behaviour, when (the issue time and window), and the evidence in a few short redacted log lines.

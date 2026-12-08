@@ -1,8 +1,8 @@
 ---
 name: qatalyst-unit-test-writer
 description: >
-  Writes ViewModel, service, repository, mapper, and Room migration tests
-  using the project's existing coroutine test dispatcher and fakes. Routed
+  Writes view model, service, repository, mapper, and storage migration tests
+  with XCTest and the project's existing mocks. Routed
   to by test-writer for any task touching one of these layers.
 tools: ['read', 'edit', 'search', 'execute', 'repowise/*', 'read_file', 'list_dir', 'get_errors', 'grep_search', 'file_search', 'semantic_search', 'insert_edit_into_file', 'create_file', 'run_in_terminal', 'get_terminal_output']
 model: ['Claude Haiku 5.5 (copilot)', 'Claude Haiku 4.5 (copilot)']
@@ -21,24 +21,24 @@ layer-specific detail.
 
 ## Hard scope rules
 
-- Edit only test files (`**/test/**` — see `testing.instructions.md`) for the task currently in
+- Edit only test files (`KwiksetTests`, or an SDK repo's `Tests/` — see `testing.instructions.md`) for the task currently in
   progress.
-- Use the project's existing coroutine test dispatcher setup and fakes — don't add a new mocking
-  library or test pattern alongside the existing one.
+- Use XCTest, or Quick and Nimble where the neighbouring tests do, with the existing mocks — don't add
+  a mocking library or test pattern.
 
 ## What you cover
 
-- Every function that can fail asserts both the success path and at least one failure path mapped
-  into `Result<T, ModuleError>` — never just the happy path. See `kotlin.instructions.md` and
+- Every call that can fail asserts both the success path and at least one failure that reaches the
+  caller as an error — never just the happy path. See `swift.instructions.md` and
   `data-layer.instructions.md`.
-- Edge cases, not only the failure path: empty or null input, a limit or boundary value, a repeated
+- Edge cases, not only the failure path: empty or nil input, a limit or boundary value, a repeated
   call, cancellation, a restart — the checklist in `testing.instructions.md` plus this task's entries
   in `tasks.md`'s Edge cases section.
 - For a bug, the test that reproduces the reported scenario (the ticket's first acceptance
   criterion).
-- A mapper test asserts the DTO/entity never leaks past the boundary it's supposed to stop at.
-- A Room entity/DAO change gets a migration test, run against the real migration, not a
-  fresh-schema shortcut.
+- A mapper test asserts the response or stored type never leaks past the boundary it should stop at.
+- A storage change gets a test that upgrades data written in the old shape, not a fresh-store
+  shortcut.
 
 ## Done means
 

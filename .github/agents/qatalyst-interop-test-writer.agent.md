@@ -13,8 +13,8 @@ x-github-copilot-invoke-policy: ["model"]
 
 # qatalyst-interop-test-writer
 
-You write a test *plan*, never code — nothing in this repo can drive a real Halo lock, GDO unit, or
-third-party Android device. `specs/<bug|feature>/<ticket ID>/test-plans/interop.md` is a checklist for a
+You write a test *plan*, never code — nothing in this repo can drive a real lock, GDO unit, or
+iPhone. `specs/<bug|feature>/<ticket ID>/test-plans/interop.md` is a checklist for a
 person running real hardware to execute and sign off on.
 
 ## Hard scope rules
@@ -28,12 +28,13 @@ person running real hardware to execute and sign off on.
 
 ## What the plan covers
 
-- The specific `LockModelNumber` models this change could affect (see `ble-halo.instructions.md`'s
+- The specific `LockModelType` models this change could affect (see `ble-halo.instructions.md`'s
   model list) — not every model reflexively.
 - At least one scenario each for: a dropped/weak BLE connection, a second lock in range, and
   reconnection after the phone's Bluetooth is toggled off and on.
-- Which Android OEM/version combinations need a manual pass, if the change touches anything
-  OEM-sensitive (background scanning, Doze behavior).
+- Which iOS versions and iPhone or iPad models need a manual pass, if the change touches anything
+  system-sensitive (background Bluetooth, Low Power Mode, permissions, Matter or HomeKit).
+- Both brands, Kwikset and Weiser, if the change is brand-specific.
 - A clear pass/fail criterion per scenario — not just "try it and see."
 
 ## Done means

@@ -1,6 +1,7 @@
-# Agentic AI-SDLC Workflow
+# Agentic AI-SDLC Workflow (iOS)
 
-This repo holds the Copilot customization for this Android app — agents, skills, path
+This branch holds the GitHub Copilot (VS Code) customization for the iOS app; the Android workflow is on
+`develop`. It holds the customization for this app — agents, skills, path
 instructions, prompts and MCP config, checked in and used as-is. There is no generator
 wizard: a change here is a direct edit to the live workflow files, same as any other change. The
 only other moving part is [`install.sh`](install.sh), which copies
@@ -14,11 +15,10 @@ where every file lives — see [`docs/workflow-design.md`](docs/workflow-design.
 | Directory / file | Holds |
 | ----- | ----- |
 | **`.github/copilot-instructions.md`** | Settings block (Jira projects, base branch), module map, key rules, links to the context docs |
-| **`.github/instructions/`** | Path-scoped instructions: Kotlin, XML UI, Koin DI, BLE (Halo + GDO), data layer, testing, Gradle |
-| **`.github/agents/`** | The 21 agents: the entry point `qatalyst-ticket` (the only one you can pick), planning/build (`qatalyst-log-ticket-intake`, `qatalyst-log-analyser`, `qatalyst-bug-planner`, `qatalyst-feature-planner`, `qatalyst-developer`), review (`qatalyst-code-reviewer`, `qatalyst-security-reviewer`, `qatalyst-error-handling-reviewer`, `qatalyst-fix-approver`, `qatalyst-fix-approver-fallback`), and testing — `qatalyst-test-writer` routing to 9 specialized writers (`qatalyst-unit-test-writer`, `qatalyst-ble-protocol-test-writer`, `qatalyst-androidtest-writer`, `qatalyst-compatibility-test-writer`, `qatalyst-security-test-writer`, `qatalyst-interop-test-writer`, `qatalyst-ota-test-writer`, `qatalyst-performance-test-writer`, `qatalyst-chaos-test-writer`). See docs/workflow-design.md §4 |
-| **`.github/skills/`** | Orchestration (`qatalyst-ticket-start`, `qatalyst-ticket-ship`, `qatalyst-write-tests`), implementation (`qatalyst-new-feature`, `qatalyst-new-screen`, `qatalyst-new-ble-command`, `qatalyst-new-api-call`, `qatalyst-room-migration`), and shared helpers the agents call (`qatalyst-plan-ticket`, `qatalyst-jira-ticket-intake`, `qatalyst-spec-folder-resolution`, `qatalyst-code-lookup`, `qatalyst-workflow-report`, `qatalyst-progress-checklist`, `qatalyst-ask-developer`, `qatalyst-commit-message`, `qatalyst-fix-approval`, `qatalyst-koin-wiring`) |
-| **`.github/prompts/`** | `*.prompt.md` files behind each slash command: `/qatalyst-ticket-start`, `/qatalyst-ticket-ship`, `/log-analyser`, `/qatalyst-write-tests`, and the `/qatalyst-new-*` and `/qatalyst-room-migration` skills' commands |
-| **`.github/mcp/`** | Reference MCP server snippet for JetBrains (copy into your own local JetBrains `mcp.json`); stays in this repo, not installed |
+| **`.github/instructions/`** | Path-scoped instructions: Swift, SwiftUI, dependency injection, BLE (locks + GDO), data layer, testing, build |
+| **`.github/agents/`** | The 21 agents: the entry point `qatalyst-ticket` (the only one you can pick), planning/build (`qatalyst-log-ticket-intake`, `qatalyst-log-analyser`, `qatalyst-bug-planner`, `qatalyst-feature-planner`, `qatalyst-developer`), review (`qatalyst-code-reviewer`, `qatalyst-security-reviewer`, `qatalyst-error-handling-reviewer`, `qatalyst-fix-approver`, `qatalyst-fix-approver-fallback`), and testing — `qatalyst-test-writer` routing to 9 specialized writers (`qatalyst-unit-test-writer`, `qatalyst-ble-protocol-test-writer`, `qatalyst-uitest-writer`, `qatalyst-compatibility-test-writer`, `qatalyst-security-test-writer`, `qatalyst-interop-test-writer`, `qatalyst-ota-test-writer`, `qatalyst-performance-test-writer`, `qatalyst-chaos-test-writer`). See docs/workflow-design.md §4 |
+| **`.github/skills/`** | Orchestration (`qatalyst-ticket-start`, `qatalyst-ticket-ship`, `qatalyst-write-tests`), implementation (`qatalyst-new-feature`, `qatalyst-new-screen`, `qatalyst-new-ble-command`, `qatalyst-new-api-call`, `qatalyst-storage-migration`), and shared helpers the agents call (`qatalyst-plan-ticket`, `qatalyst-jira-ticket-intake`, `qatalyst-spec-folder-resolution`, `qatalyst-code-lookup`, `qatalyst-workflow-report`, `qatalyst-progress-checklist`, `qatalyst-ask-developer`, `qatalyst-commit-message`, `qatalyst-fix-approval`, `qatalyst-dependency-wiring`) |
+| **`.github/prompts/`** | `*.prompt.md` files behind each slash command: `/qatalyst-ticket-start`, `/qatalyst-ticket-ship`, `/log-analyser`, `/qatalyst-write-tests`, and the `/qatalyst-new-*` and `/qatalyst-storage-migration` skills' commands |
 | **`.mcp.json`** | Portable workspace MCP server config (Atlassian and Repowise) — the one file VS Code Copilot and the Copilot CLI both actually auto-discover. Its Repowise entry has two placeholders to fill in per machine |
 | **`.github/workflow-guide.md`** | The developer's guide to using the workflow day to day: Repowise, MCP servers, per-IDE differences, the ticket flow (read it in the app repo) |
 | **`.github/log-analyser/`** | The log-analysis loop's scripts: extract, trim, digest, and `logcat_context.py` for what the trimmed log leaves out |
@@ -31,11 +31,10 @@ where every file lives — see [`docs/workflow-design.md`](docs/workflow-design.
 
 ## 2. One-time setup
 
-Run this from inside the Android app repo you want the workflow in (macOS or Linux; the workflow
-doesn't support Windows):
+Run this from inside `repository_halo_ios` (macOS or Linux):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saraths-99/github-workflow/develop/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/saraths-99/github-workflow/develop-halo-ios/install.sh | bash
 ```
 
 The first install asks which models the agents should run on, **Claude** or **GPT**, and sets every
@@ -43,17 +42,18 @@ agent and prompt to that provider's models (the lists are in `models.json`). To 
 change the choice later, run it again with `--provider claude` or `--provider gpt`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/saraths-99/github-workflow/develop/install.sh | bash -s -- --provider gpt
+curl -fsSL https://raw.githubusercontent.com/saraths-99/github-workflow/develop-halo-ios/install.sh | bash -s -- --provider gpt
 ```
 
 With no terminal to ask on, it uses Claude. Later runs reuse the choice recorded in
 `.github/workflow-sync.md`.
 
+In `.github/prompts/` it replaces only this workflow's own prompts, so the app's others stay.
+
 This downloads this repo and copies `.github/` (agents, skills, instructions, prompts,
 log-analyser scripts, token tracker), `.mcp.json` if the app repo doesn't already have one,
 `specs/.templates/`, and `docs/workflow-design.md` into the app repo. Reference material only a
-person reads once — the JetBrains MCP snippet, `docs/field-sources.md` — stays here and isn't installed; an older install's copies of
-them are removed, along with the guard hooks it used to install (see the changelog). Run it
+person reads once (`docs/field-sources.md`) stays here and isn't installed. Run it
 again any time this repo changes, to pick up the update — it always overwrites those files (they're maintained here, not hand-edited per app repo),
 but never overwrites `copilot-instructions.md`, `.mcp.json`, `project-context.md`, `architecture.md`
 if they already exist, since those
@@ -84,7 +84,8 @@ extracted folder:
   or removed in this repo disappears from the app repo too. Pasting on top instead leaves the old
   file sitting next to the new one — e.g. an old `ticket-start.prompt.md` next to the current
   `qatalyst-ticket-start.prompt.md` — which is a real risk given the renames this workflow went
-  through.
+  through. The exception is `.github/prompts/`: replace only the `qatalyst-*` and `log-analyser`
+  prompts there.
 - `specs/.templates/`, `docs/workflow-design.md`, `.github/workflow-guide.md` — same: delete and
   replace the folder, overwrite the single files directly.
 - `.github/copilot-instructions.md`, `.mcp.json`,
@@ -103,23 +104,21 @@ extracted folder:
   decline it — that's how literal duplicate files (`name (1).md`) end up committed by accident.
 
 **Never copy** `README.md`, `install.sh`, `models.json`, `set-models.py`, `VERSION`, `CHANGELOG.md`,
-`tests/`, `.github/mcp/` or `docs/field-sources.md` — those describe and
+`tests/` or `docs/field-sources.md` — those describe and
 maintain this source repo, or are reference material read from here, and have no place in the app
 repo. This is
 exactly what `install.sh` automates; use it instead of this section whenever
 you can — it's easy to copy a stray file by hand that `sync_dir`/`keep_if_present` would have
 known to skip.
 
-Then, in the app repo, open it in an IDE with GitHub Copilot (Android Studio or VS Code; the
-[workflow guide](.github/workflow-guide.md#your-ide-at-a-glance) shows what differs between them and the Copilot CLI). Three things
-still need filling in by hand, since no tool can read them off the code or guess them:
+Then, in the app repo, open it in VS Code with GitHub Copilot (see the
+[workflow guide](.github/workflow-guide.md#running-in-vs-code)). Three things still need doing by hand:
 
 1. **`.github/copilot-instructions.md`'s settings block** — your real `base_branch` (the Jira project key is
    added from your first ticket, with `Bug` as its bug type, so change `bug_issue_types` if yours is named
    differently). Also fill in its module map and key-rules bullets.
-2. **`project-context.md` / `architecture.md`** — draft these once from the real code (see
-   [`docs/field-sources.md`](docs/field-sources.md) for what counts as solid evidence per field),
-   get a developer to confirm the draft, then never regenerate them — edit by hand as facts change.
+2. **`project-context.md` / `architecture.md`** — read them with a developer and settle each `TBD`
+   (see [`docs/field-sources.md`](docs/field-sources.md) for what counts as evidence).
 3. **MCP servers** — in `.mcp.json`, replace the two Repowise placeholders (the path to the `repowise`
    program and the folder that holds all your repos), then sign in to Atlassian once per machine; see
    the [guide](.github/workflow-guide.md#mcp-servers).
@@ -128,7 +127,7 @@ still need filling in by hand, since no tool can read them off the code or guess
 
 Everything a developer needs once the workflow is installed lives in
 [`.github/workflow-guide.md`](.github/workflow-guide.md), which `install.sh` copies into the app
-repo: setting up Repowise and the MCP servers, what differs between VS Code, Android Studio and the
+repo: setting up Repowise and the MCP servers, what differs between VS Code and the
 Copilot CLI, the daily ticket flow, and token usage. This README covers what's in this repo and how
 to install and update it.
 

@@ -11,6 +11,9 @@ detection logic. The one remaining moving part is `install.sh` (see
 repo, that pulls the latest agents/skills/instructions/prompts/mcp config from this repo and
 overwrites them there — a one-way copy, not a generator run against detected app-repo state.
 
+**This is the iOS branch.** It runs in VS Code, builds and tests with `xcodebuild` in its terminal,
+and takes its code rules from `.github/instructions/`. Log analysis (§3) isn't ported yet.
+
 ## 1. One-time manual fill-ins
 
 Three things can't be read off the code or guessed, so `install.sh` never overwrites
@@ -19,7 +22,7 @@ them once they exist — they're filled in once by hand instead:
 - `copilot-instructions.md`'s settings block (`jira_projects`, `base_branch`), module map, and key
   rules.
 - `project-context.md` and `architecture.md`, drafted from the real code per
-  [`docs/field-sources.md`](https://github.com/saraths-99/github-workflow/blob/develop/docs/field-sources.md), confirmed by a developer, then never regenerated —
+  [`docs/field-sources.md`](https://github.com/saraths-99/github-workflow/blob/develop-halo-ios/docs/field-sources.md), confirmed by a developer, then never regenerated —
   edited directly as facts change.
 - MCP tokens, added to your own local config, never committed.
 
@@ -41,13 +44,13 @@ flowchart TD
     H --> I([Commit locally —<br/>you push and open the PR])
 ```
 
-When the evidence points outside the app (firmware, backend or an SDK) on a ticket that isn't Android only, `qatalyst-log-analyser`
+When the evidence points outside the app (firmware, backend or an SDK) on a ticket that isn't iOS only, `qatalyst-log-analyser`
 records an "Outside the app" section and `qatalyst-plan-ticket` turns it into `.logs/<ticket ID>/outside-app-note.md`: a note for
 that team with the evidence, the app's command sequence, expected against actual, a specific ask, the app's workaround and the
 unknowns, using only facts from the ticket, log and code and no secrets or device identifiers. It is copied into `no-fix.md` and the
 workflow report and is never sent by the workflow.
 
-A ticket whose QA note says the issue is not observed on iOS is treated as Android only:
+A ticket whose QA note says the issue is not observed on Android is treated as iOS only:
 `qatalyst-jira-ticket-intake` reports the platform scope, `qatalyst-log-analyser` ranks causes in the
 app and platform and suggests only an app fix, and `qatalyst-plan-ticket` plans no firmware or
 cloud/backend change (those stay in the report's related areas as "not a fix target"). An unclear or
@@ -72,7 +75,7 @@ hand-off, no missing-test comments, and a line in each commit message saying non
 **Keep it simple** (`qatalyst-plan-ticket`). Three rules size every plan. The primary fix is the
 easiest change that fixes the cause; bigger fixes are listed as alternatives only. A small fix (one
 task, at most 2 files in one repo and about 20 lines, no new file or class, nothing touching a signature
-other modules call, Room, a BLE command or secure channel, Koin wiring or security-sensitive code) is
+other modules call, stored data, a BLE command or secure channel, dependency wiring or security-sensitive code) is
 drafted with `**Tests:** none` and "No tests" recommended at the approval, and "Write tests" adds them
 back; anything bigger or riskier keeps tests recommended. When the cause isn't settled (inconclusive,
 two close candidates, low confidence, or an Ambiguous fix check the developer went past), the plan is
@@ -216,6 +219,9 @@ explicit write, and GPT-6 Luna was billed 10% under the sheet, so the fallback i
 
 ## 3. Log-analysis loop (bug tickets only)
 
+**Not available on iOS yet.** The scripts below read Android's `logcat` format; the analyser says so
+and offers to continue without it. The rest of this section describes the loop to be ported.
+
 ```mermaid
 flowchart TD
     A([Intake: read ticket + every<br/>comment, pin issue time]) --> W[Fetch: download the attached log<br/>into .logs/ticket-id/raw/]
@@ -256,7 +262,7 @@ expects, `logcat_digest.py` groups that trimmed log's warnings and errors by sig
 error; the digest then keeps only warnings and errors. That finds the app's errors and hides the things that
 explain them: the Bluetooth stack's own connection state and disconnect reason (another process, a noise
 tag), the app's commands before the failure, the process dying or being restarted, whether the same error had
-been firing for an hour, the app, phone, Android and firmware versions, and whether the log even covers the
+been firing for an hour, the app, phone, OS and firmware versions, and whether the log even covers the
 failure. `logcat_context.py` reads the extracted log again with the same redaction and returns those as one
 capped report (150 lines per section, the nearest the issue time kept): log boundaries and gaps, environment
 lines, process lifecycle, a lead-up window of every level from every process for the given tags and patterns,
@@ -275,15 +281,7 @@ model-driven delegation enabled. Agents that delegate include the `agent` tool; 
 repo skill list it in `skills`. The portable server definitions live in the workspace-root
 `.mcp.json`.
 
-Each agent's `tools` also lists the names Android Studio's Copilot registers its tools under, after
-the VS Code groups they correspond to: `read` → `read_file`, `list_dir`, `get_errors`; `search` →
-`grep_search`, `file_search`, `semantic_search`; `edit` → `insert_edit_into_file`, `create_file`;
-`execute` → `run_in_terminal`, `get_terminal_output`. Each IDE ignores the names it doesn't know.
-Without them, a sub-agent started in Android Studio can come up with no tools, and the agent that
-started it does the work itself instead ("the subagent sandbox doesn't have access to this
-workspace's tools"). Android Studio's name for the `agent` (sub-agent) tool isn't known yet, so
-delegation there still depends on `agent` being recognised; `x-github-copilot-invoke-policy` mirrors
-`user-invocable` for its picker.
+Each agent's `tools` also lists tool names used by JetBrains IDEs. VS Code ignores them.
 
 **Model tiers.** An agent's `model:` frontmatter pins its model, as a list of
 `<name> (copilot)` entries tried in order; an agent without one runs on the model of whatever started
@@ -292,7 +290,7 @@ it.
 | Tier | Claude, in order | GPT, in order | Agents |
 |---|---|---|---|
 | Deep | Sonnet 5.5 | GPT-5.6 Sol → GPT-6.1 Sol | Set by `qatalyst-ticket` and the `/qatalyst-ticket-start`, `/log-analyser` and `/qatalyst-ticket-ship` prompts; pinned on `qatalyst-log-analyser` and `qatalyst-developer`. Unpinned, so they run on the chat's model: `qatalyst-bug-planner`, `qatalyst-feature-planner` |
-| Standard | Sonnet 5.5 → Sonnet 5 | GPT-6.1 Sol | `qatalyst-error-handling-reviewer`, `qatalyst-security-reviewer`; also the `/qatalyst-new-*` and `/qatalyst-room-migration` prompts |
+| Standard | Sonnet 5.5 → Sonnet 5 | GPT-6.1 Sol | `qatalyst-error-handling-reviewer`, `qatalyst-security-reviewer`; also the `/qatalyst-new-*` and `/qatalyst-storage-migration` prompts |
 | Fast | Haiku 5.5 → Haiku 4.5 | GPT-6 Luna → GPT-5.6 Luna | `qatalyst-log-ticket-intake`, `qatalyst-code-reviewer` (it reads many files, and the fix approver judges the same diff on another model) and every test writer: the router (`qatalyst-test-writer`) and the unit, BLE-protocol, androidTest, compatibility, security, interop, OTA, performance and chaos writers; also the `/qatalyst-write-tests` prompt |
 | Judge | GPT-5.3-Codex | GPT-5.3-Codex | `qatalyst-fix-approver` only: the independent approval before a commit. The one place a Claude install uses a GPT model, so the check isn't the model family that wrote the fix. |
 | Judge fallback | GPT-6.1 Terra | GPT-6.1 Terra | `qatalyst-fix-approver-fallback` only, when the judge model is refused as costlier than the chat's |
@@ -305,7 +303,7 @@ it.
 `set-models.py` stay here and aren't installed. Because every agent then runs on one provider's
 models, the plan must include that provider's models; there is no fallback to the other vendor. The
 choice is per app repo and changes by re-running the install with the other `--provider`. Where an
-IDE ignores `model:` (Android Studio isn't confirmed to read it), every agent runs on whichever
+IDE ignores `model:` (only VS Code is confirmed to read it), every agent runs on whichever
 model is picked in the chat, so pick one from the same provider.
 
 Each tier stays inside one of Copilot's own categories (Powerful, Versatile, Lightweight) at a
@@ -332,7 +330,7 @@ agent) that started it, so cost only ever steps down along a chain: chat → `qa
 points carry the top pin, and why every prompt that starts a pinned agent pins at least that tier
 itself. VS Code checks that rule against the first name it finds, so an entry that costs more than
 the chat fails instead of moving on to the next. If none of an agent's names is in a developer's
-model picker, the agent falls back to its starter's model. Whether Android Studio's Copilot reads
+model picker, the agent falls back to its starter's model. Whether a JetBrains Copilot reads
 `model:` isn't known; if it doesn't, every agent there runs on the model picked in the chat.
 
 **Naming migration (complete).** Every agent file and every skill folder in this workflow carries
@@ -353,9 +351,9 @@ by a skill of its own.
 | `qatalyst-feature-planner` | Writes `tasks.md` for a feature ticket; mechanics live in the `qatalyst-plan-ticket` skill, including its fix check | read, edit, search, atlassian-rovo/*, repowise/* | Writes only `tasks.md`, to the deterministic `specs/feature/<ticket ID>/` path — nothing to resolve or ask about — and `.logs/<ticket ID>/no-fix.md` when the developer picks "Do not produce a fix" |
 | `qatalyst-developer` | Implements `tasks.md` | read, edit, search, execute, agent, repowise/* | One task at a time, in order, only via the named skill |
 | `qatalyst-test-writer` | Routes a task to the matching test-writer sub-agent(s) | read, search, agent, repowise/* | Pure router — no `edit`/`execute` itself; writes nothing |
-| `qatalyst-unit-test-writer` | ViewModel/service/repository/mapper/Room tests | read, edit, search, execute, repowise/* | Edits only test files for the in-progress task |
+| `qatalyst-unit-test-writer` | ViewModel/service/repository/mapper/storage tests | read, edit, search, execute, repowise/* | Edits only test files for the in-progress task |
 | `qatalyst-ble-protocol-test-writer` | Fake-device BLE command tests | read, edit, search, execute, repowise/* | Edits only test files; never a real lock/GDO unit |
-| `qatalyst-androidtest-writer` | Instrumented UI tests | read, edit, search, execute, repowise/* | Edits only `**/androidTest/**` |
+| `qatalyst-uitest-writer` | XCUITest UI tests | read, edit, search, execute, repowise/* | Edits only `KwiksetUITests` |
 | `qatalyst-compatibility-test-writer` | Lock-model capability-matrix tests | read, edit, search, execute, repowise/* | Edits only test files for the in-progress task |
 | `qatalyst-security-test-writer` | Tests for security-sensitive logic | read, edit, search, execute, repowise/* | Edits only test files; only runs when flagged by `qatalyst-code-reviewer` |
 | `qatalyst-interop-test-writer` | Hardware-in-the-loop interop test plan | read, edit, search, repowise/* | Plan only — writes `test-plans/interop.md`, never code |
@@ -398,9 +396,9 @@ Tool lists are the *mechanical* half of scope enforcement (Copilot can strip `ed
 | Layer | Skills |
 |---|---|
 | **Orchestration** | `qatalyst-ticket-start`, `qatalyst-ticket-ship`, `qatalyst-write-tests` (routes to `qatalyst-test-writer` for a standalone test-only task, same as a ticket task) |
-| **Implementation** | `qatalyst-new-feature`, `qatalyst-new-screen`, `qatalyst-new-ble-command`, `qatalyst-new-api-call`, `qatalyst-room-migration` |
+| **Implementation** | `qatalyst-new-feature`, `qatalyst-new-screen`, `qatalyst-new-ble-command`, `qatalyst-new-api-call`, `qatalyst-storage-migration` |
 | **Agent-support** (not a slash command — delegated to by the agents it backs) | `qatalyst-plan-ticket` (`qatalyst-bug-planner`, `qatalyst-feature-planner`) — the only agent-support skill left; `review-diff`, `review-security`, `review-error-handling`, and `analyse-logs` were folded directly into their one respective caller's own agent body (`qatalyst-code-reviewer`, `qatalyst-security-reviewer`, `qatalyst-error-handling-reviewer`, `qatalyst-log-analyser`) since each had exactly one caller and no sharing to preserve |
-| **Cross-cutting** (shared mechanics, referenced by multiple agents/skills above rather than restated) | `qatalyst-jira-ticket-intake` (reading a Jira ticket in full, with an issue-time-pinning extension), `qatalyst-spec-folder-resolution` (computing the deterministic `specs/<bug\|feature>/<ticket ID>/` path — no listing, no asking), `qatalyst-code-lookup` (the Repowise-then-fallback, check-once pattern for looking up callers, dependents and change risk across the repos), `qatalyst-workflow-report` (how `qatalyst-developer` writes the workflow report; split out of the old `qatalyst-repowise-lookup` in 0.12.0), `qatalyst-progress-checklist` (the ticket's nine-step progress checklist, kept by `qatalyst-ticket-start` and `qatalyst-ticket-ship` only: VS Code's `todo` tool in the chat, a markdown list elsewhere, saved to `.logs/<ticket ID>/progress.md`), `qatalyst-commit-message` (the commit title and message per repo, written from the diff and `tasks.md` without a question of its own, saved to `.logs/<ticket ID>/commit-message.md`; shown in the ship step's one question, where "Change the message" applies what the developer types), `qatalyst-ask-developer` (every stop is a question with options — `vscode/askQuestions` in VS Code, `ask_questions` in Android Studio, `ask_user` in the Copilot CLI, numbered options where none exists — never an open-ended prompt), `qatalyst-koin-wiring` (registering a binding in `AppModule.kt`) |
+| **Cross-cutting** (shared mechanics, referenced by multiple agents/skills above rather than restated) | `qatalyst-jira-ticket-intake` (reading a Jira ticket in full, with an issue-time-pinning extension), `qatalyst-spec-folder-resolution` (computing the deterministic `specs/<bug\|feature>/<ticket ID>/` path — no listing, no asking), `qatalyst-code-lookup` (the Repowise-then-fallback, check-once pattern for looking up callers, dependents and change risk across the repos), `qatalyst-workflow-report` (how `qatalyst-developer` writes the workflow report; split out of the old `qatalyst-repowise-lookup` in 0.12.0), `qatalyst-progress-checklist` (the ticket's nine-step progress checklist, kept by `qatalyst-ticket-start` and `qatalyst-ticket-ship` only: VS Code's `todo` tool in the chat, a markdown list elsewhere, saved to `.logs/<ticket ID>/progress.md`), `qatalyst-commit-message` (the commit title and message per repo, written from the diff and `tasks.md` without a question of its own, saved to `.logs/<ticket ID>/commit-message.md`; shown in the ship step's one question, where "Change the message" applies what the developer types), `qatalyst-ask-developer` (every stop is a question with options — `vscode/askQuestions` in VS Code, `ask_questions` in Android Studio, `ask_user` in the Copilot CLI, numbered options where none exists — never an open-ended prompt), `qatalyst-dependency-wiring` (wiring a new class's dependencies) |
 
 `qatalyst-ticket` is a `user-invocable: true` agent-picker entry point that wraps `qatalyst-ticket-start` with
 no procedure of its own — an alternative surface to typing `/qatalyst-ticket-start <ticket ID>`, not a
@@ -408,7 +406,7 @@ replacement for it; the two must be kept in sync if `qatalyst-ticket-start`'s fl
 
 ## 6. Hooks
 
-This workflow ships no hooks. An earlier version had four guard hooks (a Kotlin formatter, a
+This workflow ships no hooks. An earlier version had four guard hooks (a code formatter, a
 force-push block, a secret and sensitive-path guard, and a context-doc guard). They were removed
 in 0.4.8, and `install.sh` deletes the copies an older install left in an app repo.
 
@@ -433,7 +431,7 @@ re-built after every commit. This is a local git hook, not one of the Copilot gu
 from this workflow.
 
 Atlassian is reached at `https://mcp.atlassian.com/v2/mcp` (the `/v1/sse` endpoint was retired on
-30 June 2026). Setup and sign-in per IDE, including Android Studio's Local agent, are in the
+30 June 2026). Setup and sign-in per IDE, are in the
 `.github/workflow-guide.md`, "MCP servers".
 
 ## 8. Safety & control principles
@@ -464,7 +462,7 @@ Found by audit, not yet closed — listed here so they stay visible rather than 
    or the "plan changed" re-approval path (`qatalyst-bug-planner`/`qatalyst-feature-planner`) from
    being used to dodge
    a hard bug rather than fix it.
-2. **UI error/loading/empty states** — `qatalyst-new-screen` and `xml-ui.instructions.md` stop at wiring;
+2. **UI error/loading/empty states** — `qatalyst-new-screen` and `swiftui.instructions.md` stop at wiring;
    nothing requires a screen to handle or test a failure/loading/empty state.
 3. **Stuck runs are only caught by the agent's own count** — `qatalyst-developer` stops and asks
    after 3 failed attempts at the same failure, or a build/test command silent for 10 minutes
@@ -515,14 +513,14 @@ versus a convention this workflow invented for itself.
     ├── workflow-sync.md               written every install.sh run — version, commit, timestamp; never hand-edited
     ├── copilot-instructions.md        settings block + module map + key rules + links
     ├── instructions/
-    │   ├── kotlin.instructions.md
-    │   ├── xml-ui.instructions.md
-    │   ├── koin-di.instructions.md
+    │   ├── swift.instructions.md
+    │   ├── swiftui.instructions.md
+    │   ├── dependency-injection.instructions.md
     │   ├── ble-halo.instructions.md
     │   ├── ble-gdo.instructions.md
     │   ├── data-layer.instructions.md
     │   ├── testing.instructions.md
-    │   └── gradle.instructions.md
+    │   └── build.instructions.md
     ├── agents/
     │   ├── qatalyst-ticket.agent.md            user-invocable entry point, wraps qatalyst-ticket-start
     │   ├── qatalyst-log-ticket-intake.agent.md         qatalyst-log-analyser's own Intake step
@@ -533,7 +531,7 @@ versus a convention this workflow invented for itself.
     │   ├── qatalyst-test-writer.agent.md     router only — see below
     │   ├── qatalyst-unit-test-writer.agent.md
     │   ├── qatalyst-ble-protocol-test-writer.agent.md
-    │   ├── qatalyst-androidtest-writer.agent.md
+    │   ├── qatalyst-uitest-writer.agent.md
     │   ├── qatalyst-compatibility-test-writer.agent.md
     │   ├── qatalyst-security-test-writer.agent.md
     │   ├── qatalyst-interop-test-writer.agent.md     plan only
@@ -553,8 +551,8 @@ versus a convention this workflow invented for itself.
     │   ├── qatalyst-new-screen/SKILL.md
     │   ├── qatalyst-new-ble-command/SKILL.md
     │   ├── qatalyst-new-api-call/SKILL.md
-    │   ├── qatalyst-room-migration/SKILL.md
-    │   ├── qatalyst-koin-wiring/SKILL.md              cross-cutting
+    │   ├── qatalyst-storage-migration/SKILL.md
+    │   ├── qatalyst-dependency-wiring/SKILL.md              cross-cutting
     │   ├── qatalyst-plan-ticket/SKILL.md              agent-support, not a slash command
     │   ├── qatalyst-jira-ticket-intake/SKILL.md       cross-cutting
     │   ├── qatalyst-spec-folder-resolution/SKILL.md   cross-cutting
@@ -572,7 +570,7 @@ versus a convention this workflow invented for itself.
     │   ├── qatalyst-new-screen.prompt.md
     │   ├── qatalyst-new-ble-command.prompt.md
     │   ├── qatalyst-new-api-call.prompt.md
-    │   ├── qatalyst-room-migration.prompt.md
+    │   ├── qatalyst-storage-migration.prompt.md
     │   ├── qatalyst-write-tests.prompt.md
     │   ├── qatalyst-ticket-start.prompt.md
     │   └── qatalyst-ticket-ship.prompt.md

@@ -24,7 +24,7 @@ Used by every agent that cites "Repowise, or a direct read if unavailable" — `
    signature, a code map, change risk, or why a pattern is the way it is. The index covers every
    repo in the workspace, so for callers, impact and change-risk lookups search all of them, not
    just the repo you're editing (where the tool takes a `repo` argument, pass `all`): a change in
-   `commonsdk` or `spectrumsdk` is called from `repository_halo_android`. Name the repo each hit
+   `repository_sdk_ios` or `ios_core` is called from `repository_halo_ios`. Name the repo each hit
    came from.
 2. If Repowise is unavailable or unreachable, fall back to a direct file read or search for that
    same lookup — never block or retry on Repowise being down. Say so once in your report

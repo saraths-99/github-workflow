@@ -47,13 +47,13 @@ failed as soon as it ends, before you say anything else about it.
   ("3. Log analysed: cause found in 1 pass (up to 5 allowed)"). The todo tool has no "skipped" or
   "failed" state: mark a skipped step completed with "skipped:" in its note, and leave a failed step
   not completed with "failed:" in its note.
-- **Anywhere else** (Android Studio, the Copilot CLI, or no `todo` tool): each time a step ends, print
+- **Anywhere else** (the Copilot CLI, or no `todo` tool): each time a step ends, print
   the checklist in chat as a markdown list, and nothing else around it:
 
   ```
   **ABC-123 progress**
   - [x] 1. Ticket started: bug, "Lock won't connect after update"
-  - [x] 2. Log fetched: logcat.zip
+  - [x] 2. Log fetched: logs.zip
   - [x] 3. Log analysed: cause found in 1 pass (up to 5 allowed)
   - [x] 4. Fix planned and approved: 1 task, tests: none
   - [ ] 5. Code changes done: in progress

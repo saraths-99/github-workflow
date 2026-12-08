@@ -9,23 +9,23 @@ cite it if you can, mark it inferred if you're not sure, write `TBD` if you have
 
 | Field | Solid evidence | Inferred-only evidence |
 |---|---|---|
-| App purpose / domain | An App Store/Play Store listing, a top-level README, or a Confluence page linked from the ticket workflow docs | The app's package name and main feature modules' names |
-| Target platforms | `minSdk`/`targetSdk` in `build.gradle.kts`; presence of a `wear/` or `tv/` module | — |
-| Core features | Top-level nav graph destinations; feature module names | Fragment/Activity class names alone |
+| App purpose / domain | An App Store listing, a top-level README, or a Confluence page linked from the ticket workflow docs | The bundle name and main feature folders' names |
+| Target platforms | The deployment target in the `Podfile` and `.xcconfig` files; extension targets in the project | — |
+| Core features | Coordinator destinations; `Features/` folder names | View class names alone |
 | Users / personas | An explicit note from a developer | Never infer this from code — always `TBD` if not given |
-| Integrations (3rd-party SDKs) | A dependency in `libs.versions.toml` with a recognizable vendor name (Nordic BLE, AWS AppSync, etc.) | A transitive dependency pulled in by another library |
-| Business constraints (e.g. offline-first, encrypted storage required) | A direct code pattern enforcing it (SQLCipher factory, a lint rule, a CI check) | A comment or doc string mentioning the constraint without enforcement |
+| Integrations (3rd-party SDKs) | A pod or Swift package with a recognizable vendor name | A transitive dependency pulled in by another library |
+| Business constraints (e.g. encrypted storage required) | A direct code pattern enforcing it (Keychain wrapper, a lint rule, a CI check) | A comment mentioning the constraint without enforcement |
 
 ## `architecture.md` fields
 
 | Field | Solid evidence | Inferred-only evidence |
 |---|---|---|
-| Layering | Distinct `*/services/`, `*/repository/`, `*ViewModel.kt` present across multiple features | Only one or two features follow the pattern |
-| UI approach | `viewBinding` build flag + XML layouts for existing screens; the Compose build feature and dependency where newer screens use it | A developer note that newer screens use Compose, with no Compose in the build file read — record the note, say which file was read, and don't average the two away |
-| Navigation | Single host Activity + `NavHostFragment` + Safe Args plugin | Multiple Activities each hosting their own nav graph — note as a deviation |
-| DI | `koin-android` + `AppModule.kt` definitions covering most feature modules | A module with hand-built singletons alongside Koin elsewhere |
-| Module graph | `settings.gradle.kts` `include(...)` calls, read directly — this is a fact, not an inference | — (there is no "inferred" version of a module list) |
-| Error handling | `kotlin-result` used in the majority of repository/service return types | A mix of `Result<T,E>` and thrown exceptions — note both, flag the inconsistency |
-| Storage | Room `@Database` + a `SupportFactory`/SQLCipher call in the same module | Room without a visible encryption call — note "Room present, encryption not confirmed" |
-| BLE stacks | Two distinct top-level packages, each with their own GATT/queue classes, matching Halo vs. GDO naming | Only one BLE package found |
+| Layering | Views, view models, coordinators and services present across multiple features | Only one or two features follow the pattern |
+| UI approach | SwiftUI or UIKit imports across the screens; storyboards and XIBs present or absent | A developer note not borne out by the files — record both |
+| Navigation | The navigation API the coordinators actually use | One screen using a newer API — note as a deviation |
+| DI | Initializer defaults or injection keys across most features | A feature with its own singletons |
+| Module graph | The `Podfile`, podspecs and `Package.swift`, read directly — a fact, not an inference | — |
+| Error handling | The failure type of most service publishers | A mix of typed and untyped errors — note both |
+| Storage | A Core Data model, Realm configuration or Keychain wrapper in the module | A dependency declared with no visible use — say "present, use not confirmed" |
+| BLE stacks | Separate folders, each with its own command and queue types | Only one BLE folder found |
 | Known risks / tech debt | An explicit TODO/FIXME convention, a linked Jira epic, or a developer note | Do not infer tech debt from code smell alone — ask, don't guess |

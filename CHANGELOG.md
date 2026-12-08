@@ -10,6 +10,25 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.14.0] - 2026-12-08 (develop-halo-ios)
+
+### Changed
+- The `develop-halo-ios` branch targets the iOS app in VS Code: Swift, SwiftUI, dependency-injection, BLE, data,
+  testing and build instructions; skills `qatalyst-dependency-wiring` and `qatalyst-storage-migration`
+  (replacing the Koin and Room ones); `qatalyst-uitest-writer` (replacing the instrumented-test writer);
+  and project docs. Builds and tests run with `xcodebuild` in the VS Code terminal.
+- "Android only" ticket handling is now "iOS only".
+- The commit step leaves the local `Podfile` (`USE_LOCAL = true`) and `Podfile.lock` out, instead of
+  resetting `isLocalBuild`.
+- `install.sh` installs from `develop-halo-ios` and replaces only its own files in `.github/prompts/`.
+
+### Removed
+- The JetBrains MCP example.
+
+### Not yet available
+- Log analysis: the scripts still read Android's `logcat` format, so the analyser stops and offers to
+  continue without it.
+
 ## [0.13.0] - 2026-11-30
 
 ### Added

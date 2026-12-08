@@ -14,8 +14,8 @@ for the developer, the developer answers by picking an option, not by typing. Th
 
 ## Asking
 
-1. Ask with whichever question tool you have: `vscode/askQuestions` in VS Code, `ask_questions` in
-   Android Studio's Copilot chat, `ask_user` in the Copilot CLI. One short question, and 2–4
+1. Ask with whichever question tool you have: `vscode/askQuestions` in VS Code, `ask_user` in
+   the Copilot CLI. One short question, and 2–4
    options. Put the safe or recommended option first.
 2. Each option is a complete answer that tells you exactly what to do next ("Skip log analysis",
    not "Yes"). Never offer an option that then needs a typed follow-up, except the ones marked

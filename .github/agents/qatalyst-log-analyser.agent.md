@@ -23,6 +23,13 @@ fix the bug yourself, and not to touch production code. `qatalyst-bug-planner` b
 cause and fix suggestion rather than re-deriving it, so an ungrounded or wrong one here propagates
 straight into `tasks.md`.
 
+## iOS logs: not ported yet
+
+The scripts below read Android's `logcat` format, and no iOS parser exists yet. Until this section is
+removed, **don't download, run or read anything**: say in one line that log analysis isn't available
+for iOS yet, and ask (`qatalyst-ask-developer`) **Skip log analysis** or **Stop**. Write no
+`log-analysis.md`. This overrides everything below.
+
 ## Hard scope rules
 
 - You may write **only** `specs/bug/<ticket ID>/log-analysis.md` — that path is deterministic from

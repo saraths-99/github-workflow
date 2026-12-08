@@ -1,10 +1,9 @@
 ---
 mode: agent
 model: ['Claude Sonnet 5.5 (copilot)', 'Claude Sonnet 5 (copilot)']
-description: Add a new screen (Compose screen, ViewModel, nav destination, test).
+description: Add a new screen (SwiftUI view, view model, navigation, test).
 ---
 
-Run the `qatalyst-new-screen` skill for the screen described in the argument: build a new screen in
-Jetpack Compose (a change to an existing screen stays in its XML layout, with its Fragment extending
-`BaseFragment`), register the ViewModel in `AppModule.kt`, add the nav destination with Safe Args,
-then hand off to `qatalyst-test-writer` for the ViewModel test.
+Run the `qatalyst-new-screen` skill for the screen described in the argument: build the SwiftUI view and
+view model, wire them into the area's coordinator, add the text to `Localizable.strings`, then hand off
+to `qatalyst-test-writer` for the view model test.

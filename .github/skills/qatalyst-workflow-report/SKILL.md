@@ -36,8 +36,8 @@ the developer can ask for it.
    signatures changed in each production file.
 3. **Who depends on it.** For each changed production symbol, find its callers and importers in
    every repo of the workspace, with Repowise's references lookup (for example `get_context` with
-   references), and name the repo and file of each. A change in `commonsdk` or `spectrumsdk` can
-   reach `repository_halo_android`.
+   references), and name the repo and file of each. A change in `repository_sdk_ios` or `ios_core` can
+   reach `repository_halo_ios`.
 4. **How risky.** Ask Repowise for the change risk of the changed files together (for example
    `get_change_risk`), and `get_risk` for any widely imported file; note hotspots among them. Note
    which changed symbols have a test that references them and which have none.
@@ -45,25 +45,25 @@ the developer can ask for it.
    of something it depends on that this ticket doesn't change. Look for these, only where the
    change, the ticket or `log-analysis.md` actually points at them:
    - **Lock firmware.** A BLE command or response the fix relies on, a firmware version or
-     capability check, or the OTA/firmware-update modules (`android_otau`, `commonsdk`'s firmware
-     module, `WifiOtaServiceImpl`); and which `LockModelNumber` values reach the changed code, since
-     the models differ in what they support.
-   - **The other BLE stack.** A change under the Halo stack (`commonsdk` + `spectrumsdk`) or the GDO
-     stack (`android_gdo_sdk`) that the other one might share a class, queue or constant with.
+     capability check, or the OTA/firmware-update code (`ios_multifamily_otau_sdk`'s `CommonOTAUSDK`);
+     and which `LockModelType` values reach the changed code, since the models differ in what they
+     support.
+   - **The other BLE stack.** A change under the lock stack (`ConsumerSdk`'s `LockSdk`) or the GDO
+     stack (`ios_gdo_sdk`), or under `repository_swiftybluetooth`, that something else might share.
    - **The backend and cloud.** REST interfaces, response shapes, auth or cloud-side behaviour the
      fix reads or writes.
-   - **The platform.** Android versions, Bluetooth permissions and background limits, OEM
-     differences, Google Home/Matter and Android Auto integrations.
-   - **Third-party and sibling modules.** Nordic's mcumgr (there are two implementations here), other
-     vendor SDKs, and modules in other repos that consume the changed code.
+   - **The platform.** iOS versions, Bluetooth permissions and background limits, app lifecycle,
+     Matter/HomeKit, Siri Shortcuts, CarPlay and notification extensions.
+   - **Third-party and sibling modules.** Nordic's mcumgr (`iOSMcuManagerLibrary` and its Havasu
+     fork), other vendor SDKs, and pods in other repos that consume the changed code.
 
-   When the ticket's platform scope is **Android only**, list the firmware, backend and cloud areas
-   anyway, but write "Not a fix target: not observed on iOS" in the Check column and put the
-   Android-side areas (the platform, the BLE stack, the app's own handling) first.
+   When the ticket's platform scope is **iOS only**, list the firmware, backend and cloud areas
+   anyway, but write "Not a fix target: not observed on Android" in the Check column and put the
+   iOS-side areas (the platform, the BLE stack, the app's own handling) first.
 
    For each area you list, give the evidence (the file and line, the ticket text or the log line
    that points to it), why it could change the outcome, and one concrete thing to check or who to
-   ask (the firmware team, the backend team, a specific device model or Android version). Never state
+   ask (the firmware team, the backend team, a specific device model or iOS version). Never state
    how firmware, the backend or the platform behaves unless the code, `architecture.md`, the ticket
    or the log says so; where it is only a possibility, say "unknown, needs checking". Don't list an
    area just because it exists. If nothing applies, write "None found" and name what you looked at.

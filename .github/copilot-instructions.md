@@ -18,7 +18,7 @@ whatever started it.
 | Judge | GPT-5.3-Codex | GPT-5.3-Codex | the independent fix approver (`qatalyst-fix-approver`), run once before a ticket is committed; if VS Code refuses it as costlier than the chat's model, `qatalyst-fix-approver-fallback` (Judge fallback, GPT-6.1 Terra, cheaper than Sonnet 5.5 both ways) runs the same check instead. It is on a different vendor from the Claude set on purpose, so it isn't the model family that wrote the fix; with a GPT install it is still a different model from the developer's. |
 
 A sub-agent can't run on a model that costs more than the chat that started it, so don't switch the
-chat to a cheaper model partway through a ticket. Where an IDE ignores `model:`, pick the deep-tier
+chat to a cheaper model partway through a ticket. Where an agent ignores `model:`, pick the deep-tier
 model in the chat's model picker yourself.
 
 ```yaml
@@ -26,44 +26,47 @@ jira_projects:
   - key: <FILL IN: your Jira project key>
     bug_issue_types: [<FILL IN: e.g. Bug>]
   # one entry per Jira project this repo's tickets can come from
-base_branch: <FILL IN: e.g. main>
+base_branch: <FILL IN: e.g. develop>
 ```
 
 ## Context docs
 
-- [project-context.md](../project-context.md) — what this app is, who it's for
-- [architecture.md](../architecture.md) — layers, modules, stack decisions, and why
-<!-- Add these two lines only if the files exist in this repo: -->
-- [workflow.prompt.md](../workflow.prompt.md) — documented team workflows
-- [docs/workflows/](../docs/workflows/) — workflow detail docs
+- [project-context.md](../project-context.md) — what this app is
+- [architecture.md](../architecture.md) — repositories, layers and stack
+- [copilot/architecture.md](copilot/architecture.md) and
+  [copilot/projectcontext.md](copilot/projectcontext.md) — the app team's own detailed notes
+- [prompts/workflow.prompt.md](prompts/workflow.prompt.md) — documents a feature's code path
 
 ## Module map
 
-<!-- FILL IN: one line per module — name, role -->
-
-| Module | Role |
+| Repository | Role |
 |---|---|
-|  |  |
+| `repository_halo_ios` | The Kwikset/Weiser app |
+| `repository_sdk_ios` | `ConsumerSdk` (locks, homes, accounts), `AuthSDK` |
+| `ios_core` | `HhiCore`: Keychain, injection, logging |
+| `ios_common_ui` | `HhiCommonUi`: shared SwiftUI components |
+| `ios_gdo_sdk` | `GDOSDK`: garage door openers |
+| `ios_multifamily_otau_sdk` | `CommonOTAUSDK`: firmware update |
+| `repository_swiftybluetooth` | CoreBluetooth layer |
 
 ## Key rules
 
-<!-- FILL IN: short bullets only — summarize architecture.md, don't restate it. Example shape: -->
-
-- Layers: <!-- e.g. "MVVM + Repository + Services. No use-case layer." -->
-- UI: existing screens XML + View Binding; new screens Jetpack Compose.
-- DI: Koin.
-- Errors: <!-- e.g. "kotlin-result, not thrown exceptions." -->
-- Storage: Room. <!-- e.g. "Room + SQLCipher. Tokens/keys only in encrypted storage." -->
+- Layers: SwiftUI views, view models and coordinators over SDK services. No use-case layer.
+- Async: Combine first.
+- DI: default initializer arguments; `@Injected` where already used.
+- Errors: a failure reaches the caller as an error, never an empty value.
+- Storage: tokens and keys only in the Keychain.
+- Build and test with `xcodebuild` in the terminal. Never commit `USE_LOCAL = true`.
 
 See the path-specific files under `.github/instructions/` for the detail behind each rule.
 
 ## Path instructions in this repo
 
-- `.github/instructions/kotlin.instructions.md`
-- `.github/instructions/xml-ui.instructions.md`
-- `.github/instructions/koin-di.instructions.md`
+- `.github/instructions/swift.instructions.md`
+- `.github/instructions/swiftui.instructions.md`
+- `.github/instructions/dependency-injection.instructions.md`
 - `.github/instructions/ble-halo.instructions.md`
 - `.github/instructions/ble-gdo.instructions.md`
 - `.github/instructions/data-layer.instructions.md`
 - `.github/instructions/testing.instructions.md`
-- `.github/instructions/gradle.instructions.md`
+- `.github/instructions/build.instructions.md`

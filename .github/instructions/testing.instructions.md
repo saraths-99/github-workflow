@@ -1,5 +1,5 @@
 ---
-applyTo: "**/test/**,**/androidTest/**"
+applyTo: "**/Tests/**,**/KwiksetTests/**,**/KwiksetUITests/**"
 ---
 
 # Testing conventions
@@ -12,22 +12,21 @@ applyTo: "**/test/**,**/androidTest/**"
   - Already covered but now stale (the change altered the behavior it asserts) → update that test
     in place. A stale assertion that still happens to pass is worse than no test at all.
   - Not covered → write a new test.
-- Use the project's existing coroutine test dispatcher setup and fakes — don't introduce a new
-  mocking library or test-dispatcher pattern alongside the existing one.
-- A ViewModel, service, repository or Room change is not done until its matching test exists.
-  `qatalyst-test-writer` doesn't write tests itself — it routes each task to the matching
-  specialized
-  sub-agent (`qatalyst-unit-test-writer`, `qatalyst-ble-protocol-test-writer`, `qatalyst-androidtest-writer`,
-  `qatalyst-compatibility-test-writer`, `qatalyst-security-test-writer`, and the plan-only `qatalyst-interop-test-writer`,
-  `qatalyst-ota-test-writer`, `qatalyst-performance-test-writer`, `qatalyst-chaos-test-writer`) and waits for all of them. A
+- Tests are XCTest; some use Quick and Nimble. Follow the style of the neighbouring tests, and use the
+  existing mocks and spies (`Mocks/`, `Spies/`) — don't add a mocking library.
+- Wait on a publisher with an expectation and a timeout, never with a sleep.
+- A view model, coordinator, service, repository or storage change is not done until its matching test
+  exists. `qatalyst-test-writer` doesn't write tests itself — it routes each task to the matching
+  specialized sub-agent (`qatalyst-unit-test-writer`, `qatalyst-ble-protocol-test-writer`,
+  `qatalyst-uitest-writer`, `qatalyst-compatibility-test-writer`, `qatalyst-security-test-writer`, and
+  the plan-only `qatalyst-interop-test-writer`, `qatalyst-ota-test-writer`,
+  `qatalyst-performance-test-writer`, `qatalyst-chaos-test-writer`) and waits for all of them. A
   standalone test-only task outside any ticket reaches the same routing via `/qatalyst-write-tests`.
-- Per-area detail: ViewModel/screen tests — see `qatalyst-new-screen`; BLE command tests (fake device, never
-  a real Halo lock or GDO unit) — see `qatalyst-new-ble-command`, `ble-halo.instructions.md` /
-  `ble-gdo.instructions.md`; API call tests (mocked network, never a real endpoint) — see
-  `qatalyst-new-api-call`; Room migration tests (run the real `Migration` against the previous schema) —
-  see `qatalyst-room-migration`.
-- Tests live alongside the existing test folders for that module — don't create a new top-level
-  test source set.
+- Per-area detail: screen tests — see `qatalyst-new-screen`; BLE command tests (mocked, never a real
+  lock or GDO unit) — see `qatalyst-new-ble-command`; API call tests (mocked network, never a real
+  endpoint) — see `qatalyst-new-api-call`; migration tests — see `qatalyst-storage-migration`.
+- App tests live in `KwiksetTests` (UI tests in `KwiksetUITests`), SDK tests in that repo's `Tests/` —
+  don't create a new test target. How to run them: `build.instructions.md`.
 - **Edge cases.** For every function the change adds or alters, ask: empty or null input; a limit or
   boundary value; the same call twice (is it safe to repeat?); cancelled or interrupted partway; the
   process restarted mid-way; another caller of the same code. Cover the ones that can happen, and
@@ -37,7 +36,7 @@ applyTo: "**/test/**,**/androidTest/**"
   revert only the production files (`git stash push -- <those paths>`), run the test, restore them
   (`git stash pop`) and check `git status` that they're back. Say whether you saw it fail; never claim
   it did without running it.
-- **A green Gradle task is not a passing test run** where a module's build ignores test failures
-  (`architecture.md`'s Testing conventions names them): read that module's test report for failures.
+- **A green build is not a passing test run**: read the test results, and confirm the new test is
+  listed there — a class left out of a test plan's `selectedTests` silently doesn't run.
 - `qatalyst-code-reviewer` checks every acceptance criterion and every edge case in the ticket's
   `tasks.md` against the tests added, not just against the production code.

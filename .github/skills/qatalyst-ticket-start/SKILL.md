@@ -36,8 +36,7 @@ If no ticket ID was given, ask for one first (the developer's own open tickets a
 ## Token tracking
 
 Token tracking runs in VS Code only. Before step 0, check where you are: you're in VS Code if you
-have the `vscode/askQuestions` tool (Android Studio's chat has `ask_questions`, the Copilot CLI
-`ask_user`).
+have the `vscode/askQuestions` tool (the Copilot CLI has `ask_user`).
 
 - **In VS Code**, and you can run terminal commands: run
   `python3 .github/token-tracker/scripts/token_tracker.py mark <ticket ID>`. It only appends a line
@@ -99,7 +98,7 @@ change's callers in the other repos — without it they read only the files they
      running"): `uv tool install repowise`
    - installed and indexed (`repowise status --workspace` is fine) but the MCP server isn't answering:
      it is defined in `.mcp.json` as `repowise mcp <folder holding all the repos>`, local, with no API key; if its `command` or folder is still a `<...>` placeholder, that is why it won't start. Start it from VS Code's
-     **MCP: List Servers**, or by choosing Android Studio's Local agent (`.github/workflow-guide.md`, "MCP servers")
+     **MCP: List Servers** (`.github/workflow-guide.md`, "MCP servers")
    - not indexed, or repos missing: from the folder that holds all the repos side by side,
      `repowise init --yes --no-prose --no-editor-setup`
    - indexed but behind: `repowise update --workspace`
@@ -266,7 +265,7 @@ flow, and `/qatalyst-ticket-start` resumes from the first unticked task. When it
 ticked, show the developer the workflow report in chat, in full,
 under its full path (`<repo root>/.logs/<ticket ID>/workflow-report.md`), taking the text from the
 agent's reply, or from the file if the reply lacks it. If neither has it, say the report is missing
-and why, if known. This is the report's only guaranteed place in every IDE, Android Studio included,
+and why, if known. This is the report's only guaranteed place, the Copilot CLI included,
 where the token report doesn't run. Then go on to step 5.
 
 ## 5. Ship

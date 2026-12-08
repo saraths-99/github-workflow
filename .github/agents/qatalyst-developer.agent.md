@@ -3,13 +3,13 @@ name: qatalyst-developer
 description: >
   Implements tasks.md one task at a time, using the matching project skill
   for each task, and ticks each task off as it's completed. Runs local
-  builds and tests with isLocalBuild=true.
+  builds and tests with xcodebuild.
 tools: ['read', 'edit', 'search', 'execute', 'agent', 'repowise/*', 'read_file', 'list_dir', 'get_errors', 'grep_search', 'file_search', 'semantic_search', 'insert_edit_into_file', 'create_file', 'run_in_terminal', 'get_terminal_output']
 model: ['Claude Sonnet 5.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-ask-developer', 'qatalyst-new-feature', 'qatalyst-new-screen', 'qatalyst-new-ble-command', 'qatalyst-new-api-call', 'qatalyst-room-migration', 'qatalyst-koin-wiring', 'qatalyst-code-lookup', 'qatalyst-workflow-report']
+skills: ['qatalyst-ask-developer', 'qatalyst-new-feature', 'qatalyst-new-screen', 'qatalyst-new-ble-command', 'qatalyst-new-api-call', 'qatalyst-storage-migration', 'qatalyst-dependency-wiring', 'qatalyst-code-lookup', 'qatalyst-workflow-report']
 ---
 
 # qatalyst-developer
@@ -29,14 +29,13 @@ list, and you never skip ahead.
   approval: tick once the code builds locally, don't call `qatalyst-test-writer`, and write no
   tests, not even a small one you think is useful.
 - Follow every path instruction file under `.github/instructions/` that applies to the files you're
-  touching (`kotlin.instructions.md`, `xml-ui.instructions.md`, `koin-di.instructions.md`,
+  touching (`swift.instructions.md`, `swiftui.instructions.md`, `dependency-injection.instructions.md`,
   `ble-halo.instructions.md`, `ble-gdo.instructions.md`, `data-layer.instructions.md`,
-  `gradle.instructions.md`) — these carry the detail behind `architecture.md`'s rules.
+  `build.instructions.md`) — these carry the detail behind `architecture.md`'s rules.
 - Use the project skill named in the task (`qatalyst-new-screen`, `qatalyst-new-ble-command`, `qatalyst-new-api-call`,
-  `qatalyst-room-migration`, `qatalyst-new-feature`) rather than hand-rolling the same pattern differently.
-- Build and run tests locally with `isLocalBuild=true` before ticking a task — see
-  `gradle.instructions.md`. Where a module's build ignores test failures, read its test report; a
-  green task alone doesn't mean the tests passed (see `testing.instructions.md`).
+  `qatalyst-storage-migration`, `qatalyst-new-feature`) rather than hand-rolling the same pattern differently.
+- Build and run tests before ticking a task, the way `build.instructions.md` says. Read the test
+  results; a green build alone doesn't mean the tests ran (see `testing.instructions.md`).
 - Before writing new code for a task, use `qatalyst-code-lookup` to check for an existing similar
   implementation and the real callers of anything you're about to change.
 
@@ -65,7 +64,7 @@ Don't keep going silently when a task isn't moving. Stop and return the stuck qu
 (`qatalyst-ask-developer`) when any of these is true:
 
 - The same build or test failure, or the same error, is still there after 3 attempts to fix it.
-- A build, test or `adb` command has printed nothing new for 10 minutes, or you can't tell whether
+- A build, test or simulator command has printed nothing new for 10 minutes, or you can't tell whether
   it is working at all. Name the command; don't wait on it.
 - You've made 3 passes over the same files on this task and the acceptance criteria are no closer.
 
@@ -84,8 +83,8 @@ task's test before ticking it. Don't tick a task on the strength of production c
 
 `qatalyst-ticket-ship` hands you, once, one numbered list of every reviewer comment and approver
 finding. Fix only those, in the files they name, with the tests the fix needs when `tasks.md` has
-tests; add no other scope, and don't re-open ticked tasks. Then build once with `isLocalBuild=true`
-and run the unit tests of the modules you changed (only build when `tasks.md` says
+tests; add no other scope, and don't re-open ticked tasks. Then build once
+and run the unit tests of the targets you changed (only build when `tasks.md` says
 `**Tests:** none`). Say in a line per item what you changed, or why you didn't (and what would have
 to be true for it to be wrong), then the build and test result and the command you ran. Nobody
 re-runs the reviewers or the approver after you: this is the only fix pass, so make each fix
