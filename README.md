@@ -31,7 +31,7 @@ where every file lives — see [`docs/workflow-design.md`](docs/workflow-design.
 
 ## 2. One-time setup
 
-Run this from inside `repository_halo_ios` (macOS or Linux):
+Run this from inside `repository_halo_ios`, on macOS:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/saraths-99/github-workflow/develop-halo-ios/install.sh | bash

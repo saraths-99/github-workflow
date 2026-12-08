@@ -32,4 +32,4 @@ See `.github/instructions/build.instructions.md`: `xcodebuild` from the VS Code 
 
 ## Tools
 
-The workflow runs in VS Code with GitHub Copilot. Building and testing need a Mac.
+The workflow runs in VS Code with GitHub Copilot, on macOS.

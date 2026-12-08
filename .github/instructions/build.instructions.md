@@ -15,7 +15,7 @@ xcodebuild -workspace Kwikset.xcworkspace -scheme Kwikset -destination 'platform
 Use `test` in place of `build` to run the tests, with `-only-testing:KwiksetTests/<class>` for just the
 ones the change touches. An SDK repo has its own workspace or package and scheme.
 
-`xcodebuild` exists only on a Mac. If it isn't available, say the build and tests were not run. Never
+If `xcodebuild` can't run, say the build and tests were not run. Never
 report a build or test you didn't run.
 
 ## Files and targets

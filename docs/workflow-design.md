@@ -142,8 +142,7 @@ anywhere, and prompt or code content is never captured.
   is only the template `install.sh` copies into a new `.vscode/settings.json`; editing it changes
   nothing. Add `"github.copilot.chat.otel.dbSpanExporter.enabled": true`, run **Developer: Reload
   Window**, send one chat message, and check that `agent-traces.db` now exists
-  (`~/.config/Code/User/globalStorage/github.copilot-chat/` on Linux,
-  `~/Library/Application Support/Code/User/globalStorage/github.copilot-chat/` on macOS). If the
+  (`~/Library/Application Support/Code/User/globalStorage/github.copilot-chat/`). If the
   setting shows "Unknown configuration setting", the installed Copilot Chat extension is too old to
   have it. The file is only created once the setting is on and the window reloaded, so chats held
   before then are never recorded and a ticket worked earlier reports 0 model calls.

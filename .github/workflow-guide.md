@@ -4,7 +4,7 @@ How to use this workflow day to day. It's installed into your app repo by `insta
 when you need it: setting up Repowise and the MCP servers, running in VS Code, and the daily ticket
 flow.
 
-**iOS:** the workflow runs in VS Code. Builds and tests run in its terminal and need a Mac. Log
+**iOS:** the workflow runs in VS Code on macOS, and builds and tests run in its terminal. Log
 analysis isn't ported yet: a bug ticket offers to continue without it.
 
 ## Repowise (optional)
@@ -325,8 +325,7 @@ and that is normal: it has to be added by hand to a settings JSON file, either y
 1. Run **Developer: Reload Window**.
 2. Send one message in Copilot Chat.
 3. Check that `agent-traces.db` now exists in VS Code's storage for the Copilot Chat extension
-   (`~/.config/Code/User/globalStorage/github.copilot-chat/` on Linux,
-   `~/Library/Application Support/Code/User/globalStorage/github.copilot-chat/` on macOS).
+   (`~/Library/Application Support/Code/User/globalStorage/github.copilot-chat/`).
 
 If it doesn't, check the setting isn't underlined with "Unknown configuration setting" (the
 Copilot Chat extension is too old, so update it), and that you're in VS Code and not
