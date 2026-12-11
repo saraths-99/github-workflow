@@ -11,8 +11,12 @@ applyTo: "**/Views/**/*.swift,**/Features/**/*.swift,**/ShortcutsUI/**/*.swift,*
   touches. A new screen goes under `Features/` with a coordinator.
 - State is Combine's `ObservableObject` with `@Published`, `@ObservedObject`, `@StateObject` and
   `@EnvironmentObject`. Don't introduce `@Observable`.
-- Navigation follows the app's existing `NavigationView`, `NavigationLink(isActive:)`, `.sheet` and
-  `.fullScreenCover` flags, owned by the coordinator. Don't introduce `NavigationStack` for one screen.
+- Navigation follows the app's existing `NavigationView`, `.sheet` and `.fullScreenCover` flags, owned
+  by the coordinator. Push a screen with `NavigationLink.screen(destination:isActive:)` or
+  `(destination:tag:selection:)` (`Utils/Extensions/NavigationLink+Screen.swift`). Don't introduce
+  `NavigationStack` for one screen.
+- `MainCoordinator` already has many `…Active` flags: add a destination through a child coordinator
+  rather than another flag where you can.
 - Use `HhiCommonUi` components before writing a new control.
 - User-facing text goes in `Localizable.strings`, not a literal in the view.
 - Kwikset and Weiser share this code: check a UI change under both brands (`isWeiserApp`).

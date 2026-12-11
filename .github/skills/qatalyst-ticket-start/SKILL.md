@@ -69,7 +69,7 @@ anything or holds the ticket up.
 
 ## Repowise check
 
-Before step 0, once per run (a resume too), check that Repowise is ready. The app is five
+Before step 0, once per run (a resume too), check that Repowise is ready. The app spans several
 repositories, and Repowise is what lets the planners, the log analyser and the reviewers see a
 change's callers in the other repos — without it they read only the files they're pointed at.
 
@@ -79,9 +79,9 @@ change's callers in the other repos — without it they read only the files they
    generated overview essay, which an index built with `--no-prose` (the one this workflow uses)
    doesn't have, so it comes back unreadable on a healthy index. A "no index" reply means not
    indexed; the tool not being offered, or a timeout, means the MCP server isn't running.
-2. **Ready** — it answers, and every repo in `architecture.md`'s repository table is indexed and up
-   to date. Say so in one line ("Repowise ready — 5 repos indexed"), then make sure the commit hook
-   is in place (below), and carry on.
+2. **Ready** — it answers, and every repo in `project-context.md`'s repository table that is
+   cloned beside the app is indexed and up to date. Say so in one line ("Repowise ready — <number>
+   repos indexed"), then make sure the commit hook is in place (below), and carry on.
 
    **The commit hook.** Repowise can re-index a repo after every commit, which keeps the index
    current through the ticket. If you can run terminal commands, run `repowise hook status

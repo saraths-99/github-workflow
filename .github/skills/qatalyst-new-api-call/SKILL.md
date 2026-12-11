@@ -13,8 +13,13 @@ a network call. Read `data-layer.instructions.md` first.
 
 ## REST
 
-1. Find where the nearest endpoint lives (`ConsumerSdk/Interfaces/Rest` for locks and users, `GDOSDK`
-   for garage door openers, `AuthSDK` for sign-in) and follow it.
+1. Find where the nearest endpoint lives and follow it:
+   - locks and users: `ConsumerSdk/Interfaces/Rest`
+   - garage door opener cloud calls: `ConsumerSdk/Havasu` (`GDOCloud` requesters over
+     `Network<GDOResource>`), not the `GDOSDK` repo, which is the BLE side
+   - sign-in: `AuthSDK`
+   - the app's own calls (announcements only): `Kwikset/Common/AuthenticatedAPIWorker.swift`, with
+     errors as `APIError`
 2. Add the `Decodable` response type and map it to the domain model.
 3. Add the method on the existing client, with its existing authentication — never a second HTTP
    client.

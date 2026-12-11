@@ -31,8 +31,9 @@ ask whether to produce a fix.
   fix" at `qatalyst-plan-ticket`'s fix check — and `.logs/<ticket ID>/outside-app-note.md`, the note for a
   team outside the app, per `qatalyst-plan-ticket`.
 - Never propose a new architectural layer (no use-cases/interactors) even when it would make the
-  design cleaner on paper — see `architecture.md` for the layers this app actually has: MVVM +
-  Repository + Services.
+  design cleaner on paper — see `architecture.md` for the layers this app actually has: SwiftUI
+  views, view models and coordinators over SDK services (only `Features/Announcements` has its own
+  repository).
 - Never propose moving code between modules without a reason stated in `tasks.md` — check the
   module map in `copilot-instructions.md` before assuming where something belongs.
 

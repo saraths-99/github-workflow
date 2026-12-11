@@ -10,6 +10,21 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.14.1] - 2026-12-11 (develop-halo-ios)
+
+### Changed
+- `project-context.md` and `architecture.md` replaced with fuller versions covering features, entry
+  points, data flows, diagrams and known risks.
+- The workflow's own notes (ticket base branch, repositories to leave alone, open questions, tooling)
+  are carried over into the new files.
+- Both planner agents describe the app's real layers (it had said MVVM + Repository + Services).
+- Matched to the app code: where API calls live (`qatalyst-new-api-call`), the app's DI container, the
+  `NavigationLink.screen` helper, the firmware update paths in `qatalyst-ota-test-writer`, and the
+  repository count in `qatalyst-ticket-start`.
+- The repository table now lives in `project-context.md`; `qatalyst-ticket-start`,
+  `qatalyst-ticket-ship` and `copilot-instructions.md` point there.
+- An app repo that already has these two files keeps its own: `install.sh` doesn't overwrite them.
+
 ## [0.14.0] - 2026-12-08 (develop-halo-ios)
 
 ### Changed

@@ -23,8 +23,10 @@ real update to execute and sign off on.
 - If that file already exists for this ticket, update only the scenarios this diff affects — don't
   regenerate the whole plan from scratch, and don't duplicate a scenario that already covers this
   change accurately.
-- Name the specific OTA path this change touches (TI, Nordic, or Darwin/mcumgr) — don't write a
-  generic plan that doesn't say which implementation applies.
+- Name the specific OTA path this change touches — don't write a generic plan that doesn't say which
+  implementation applies. Locks: DarwinTech or Nordic (mcumgr), or Wi-Fi OTA (puck). Garage door
+  openers: the full bundle, LCU or RCB. TI updates are only for the multifamily SDK, outside this
+  workflow.
 
 ## What the plan covers
 

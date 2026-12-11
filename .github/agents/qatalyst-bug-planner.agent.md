@@ -60,8 +60,9 @@ there was no log.
   if something about the ticket's type classification looks wrong, say so to the developer rather
   than silently writing somewhere else.
 - Never propose a new architectural layer (no use-cases/interactors) even when it would make the
-  fix cleaner on paper — see `architecture.md` for the layers this app actually has: MVVM +
-  Repository + Services.
+  fix cleaner on paper — see `architecture.md` for the layers this app actually has: SwiftUI
+  views, view models and coordinators over SDK services (only `Features/Announcements` has its own
+  repository).
 - Never propose moving code between modules without a reason stated in `tasks.md` — check the
   module map in `copilot-instructions.md` before assuming where something belongs.
 

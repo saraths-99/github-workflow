@@ -14,7 +14,7 @@ description: >
 Run when every task in `tasks.md` is ticked. You verify, then commit locally — you don't implement
 anything yourself, and you stop at the commit: nothing is pushed, no pull request is opened, no
 Pipelines run is read and the Jira ticket isn't moved. A ticket's diff can span more than one repo
-(see `architecture.md`'s module/repo map) — treat every step below as per-repo unless it says
+(see `project-context.md`'s repository table) — treat every step below as per-repo unless it says
 otherwise.
 
 **Keep it quick.** Every reviewer and the approver run once, the developer fixes what they found in
@@ -122,7 +122,7 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    stop and say so), SDK repos before the app. For each repo:
    - Stage exactly the files in that repo's `Files:` line in `.logs/<ticket ID>/commit-message.md`,
      plus `specs/<bug|feature>/<ticket ID>/` in whichever repo owns the spec folder (see
-     `architecture.md`'s module map; never duplicated across repos). Never `git add -A` or
+     `project-context.md`'s repository table; never duplicated across repos). Never `git add -A` or
      `git commit -a`, and never stage `.logs/` or a file that isn't in the diff.
    - Before committing, run `git diff --cached` and check it holds only this ticket's changes: no
      `USE_LOCAL = true`, and no local signing or team setting in `project.pbxproj`. If a file mixes the

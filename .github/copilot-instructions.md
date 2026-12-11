@@ -31,8 +31,8 @@ base_branch: <FILL IN: e.g. develop>
 
 ## Context docs
 
-- [project-context.md](../project-context.md) — what this app is
-- [architecture.md](../architecture.md) — repositories, layers and stack
+- [project-context.md](../project-context.md) — what this app is, its repositories and entry points
+- [architecture.md](../architecture.md) — layers, data flow, stack and known risks
 - [copilot/architecture.md](copilot/architecture.md) and
   [copilot/projectcontext.md](copilot/projectcontext.md) — the app team's own detailed notes
 - [prompts/workflow.prompt.md](prompts/workflow.prompt.md) — documents a feature's code path
@@ -53,7 +53,7 @@ base_branch: <FILL IN: e.g. develop>
 
 - Layers: SwiftUI views, view models and coordinators over SDK services. No use-case layer.
 - Async: Combine first.
-- DI: default initializer arguments; `@Injected` where already used.
+- DI: default initializer arguments; `@Injected` or the app container's `@Injectable` where already used.
 - Errors: a failure reaches the caller as an error, never an empty value.
 - Storage: tokens and keys only in the Keychain.
 - Build and test with `xcodebuild` in the terminal. Never commit `USE_LOCAL = true`.
