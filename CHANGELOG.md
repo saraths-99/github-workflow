@@ -10,6 +10,12 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.14.2] - 2026-12-11 (develop-halo-ios)
+
+### Changed
+- Version bump only, so an app repo on 0.14.1 without `project-context.md` and `architecture.md` can
+  be synced again; `install.sh` adds each one that is missing.
+
 ## [0.14.1] - 2026-12-11 (develop-halo-ios)
 
 ### Changed
