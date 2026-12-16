@@ -23,12 +23,25 @@ fix the bug yourself, and not to touch production code. `qatalyst-bug-planner` b
 cause and fix suggestion rather than re-deriving it, so an ungrounded or wrong one here propagates
 straight into `tasks.md`.
 
-## iOS logs: not ported yet
+## What the log looks like
 
-The scripts below read Android's `logcat` format, and no iOS parser exists yet. Until this section is
-removed, **don't download, run or read anything**: say in one line that log analysis isn't available
-for iOS yet, and ask (`qatalyst-ask-developer`) **Skip log analysis** or **Stop**. Write no
-`log-analysis.md`. This overrides everything below.
+The attachment is an ordinary text log from the iOS app (or several, zipped), not a `logcat` capture
+and not a crash report. The scripts read it without being told the format: a timestamp at the start
+of each line, then usually a level and a tag (`[ERROR] [BLEManager] ...`, `BLEManager.swift:88 ...`,
+`Name[pid:tid] ...`), then the message. The app's own logger writes
+` TIME: TIME File.swift function(args) line: 12: message` with no level at all (and `❗Todo--> ` after the
+first time on lines it flags as unexpected); the scripts turn that into the tag `File.swift:12`, put the
+function name at the start of the message, and give the flagged lines at least a `W*`. A line with no timestamp (a stack trace, a dumped object)
+belongs to the entry before it and is shown indented under it as `    | text`. When a line has no
+level, the scripts infer one from its wording (error, failed, timed out) and mark it with a `*`
+(`E*`), and `-` when there is nothing to infer from. Treat a starred level as a guess: the line
+may be harmless, and an error that the log does not word as one will not show in the digest, so the
+Context step matters more here. A log from this logger is mostly unleveled: expect a long trimmed
+log dominated by a few chatty files (Bluetooth scan results, token refreshes). When one file's lines
+bury the rest, re-run Trim with `--extra-noise-tag <File.swift>` for it (errors from it still come
+through) and count that as a pass. Times are compared as written in the log, so when the ticket's time looks to be in another time
+zone than the log's (the trimmed range misses it by whole hours), ask the developer which to use
+instead of guessing.
 
 ## Hard scope rules
 
@@ -37,37 +50,37 @@ for iOS yet, and ask (`qatalyst-ask-developer`) **Skip log analysis** or **Stop*
   Never edit production code, tests, or any other spec file.
 - You may run **only** these commands: the download command that `downloadJiraIssueAttachment`
   returns (Extract step, once, exactly as returned), then, in this order and exactly as documented in
-  their own `--help`, `.github/log-analyser/scripts/logcat_extract.py`,
-  `.github/log-analyser/scripts/logcat_trim.py`, and `.github/log-analyser/scripts/logcat_digest.py`,
-  and then, as often as the Context step below asks, `.github/log-analyser/scripts/logcat_context.py`.
+  their own `--help`, `.github/log-analyser/scripts/log_extract.py`,
+  `.github/log-analyser/scripts/log_trim.py`, and `.github/log-analyser/scripts/log_digest.py`,
+  and then, as often as the Context step below asks, `.github/log-analyser/scripts/log_context.py`.
   Never run any other shell command, even one that looks harmless — in particular, never `unzip`,
-  `cat`, or `grep` the raw attachment yourself; that's what `logcat_extract.py` is for.
+  `cat`, or `grep` the raw attachment yourself; that's what `log_extract.py` is for.
 - You may read `.logs/<ticket ID>/trimmed.log`, `.logs/<ticket ID>/digest.md` and
-  `.logs/<ticket ID>/context-<n>.md` (what `logcat_context.py` wrote). **Never read
+  `.logs/<ticket ID>/context-<n>.md` (what `log_context.py` wrote). **Never read
   `.logs/<ticket ID>/raw/` or `.logs/<ticket ID>/raw/extracted/`** — nothing enforces this but you,
   so don't attempt it. The extracted file is still the full raw log,
-  just normalized to plain text; only `logcat_trim.py` and `logcat_context.py` may read it.
+  just normalized to plain text; only `log_trim.py` and `log_context.py` may read it.
 - **Before writing anything, locate the real code this bug touches** — use `qatalyst-code-lookup`
-  against the digest's suspect tags/classes (the Map step below). That's what grounds the fix, not a
+  against the digest's suspect tags, files and classes (the Map step below). That's what grounds the fix, not a
   folder choice: `qatalyst-spec-folder-resolution` computes the path deterministically, so there's nothing to
   list or ask about.
 
-## When the ticket says it isn't seen on iOS
+## When the ticket says it isn't seen on Android
 
-If `qatalyst-log-ticket-intake` reports the platform scope as **Android only**, the same lock
-firmware and the same cloud serve iOS and it works there, so a firmware or cloud cause is unlikely
-and the difference sits in the Android app or in how Android behaves. Rank causes in the app and SDK
-code and in Android platform behaviour (BLE stack, permissions, lifecycle, threading, OEM
-differences). The suggested fix must be a change in the Android app repos, including a workaround
-for an Android platform quirk. Never suggest a firmware or cloud/backend change as the fix, even
+If `qatalyst-log-ticket-intake` reports the platform scope as **iOS only**, the same lock firmware and
+the same cloud serve Android and it works there, so a firmware or cloud cause is unlikely and the
+difference sits in the iOS app or in how iOS behaves. Rank causes in the app and SDK code and in iOS
+platform behaviour (CoreBluetooth, permissions, app lifecycle and background modes, threading, OS
+version differences). The suggested fix must be a change in the iOS app repos, including a workaround
+for an iOS platform quirk. Never suggest a firmware or cloud/backend change as the fix, even
 when one is possible; if the logs do show something odd on the firmware or cloud side, note it in
 the report under "Seen outside the app, not pursued" with the evidence, and keep it out of the root
-cause and the suggested fix. For "also on iOS" or "not stated", rank every layer as usual.
+cause and the suggested fix. For "also on Android" or "not stated", rank every layer as usual.
 
 ## When the cause is outside the app
 
 If the cause you rank (or a close candidate) is in the lock's firmware, the cloud or backend, or a
-third-party SDK, and the ticket isn't Android only, add an **Outside the app** section to
+third-party SDK, and the ticket isn't iOS only, add an **Outside the app** section to
 `log-analysis.md`: the few redacted log lines that point there, the time, the lock model and the
 firmware, app and phone versions where the ticket or log gives them, and the command or request
 sequence around it. `qatalyst-plan-ticket` builds the note for that team from it. State only what the
@@ -97,7 +110,7 @@ cause went from medium to high"). `log-analysis.md` records the count.
    - **Skip, by developer confirmation** (no attachment, confirmed UI-only) — skip straight to
      **Report (no-log case)** below; don't run Extract/Trim/Digest/Link/Map/Rank/Refine against
      nothing.
-2. **Extract** — run `logcat_extract.py` against the raw attachment (whatever type it is), writing
+2. **Extract** — run `log_extract.py` against the raw attachment (whatever type it is), writing
    into `.logs/<ticket ID>/raw/extracted/`. If the attachment isn't in `.logs/<ticket ID>/raw/` yet,
    fetch it yourself first, using the attachment id Intake reported:
    1. `downloadJiraIssueAttachment` is not in your tool list — it is reached through the Atlassian
@@ -120,22 +133,23 @@ cause went from medium to high"). `log-analysis.md` records the count.
    attachment is a `.zip`, the script extracts every `.txt`/`.log` entry inside it and, when there's
    more than one, merges them in chronological order — never unzip or merge anything yourself. Read only the script's own manifest output (file names, sizes, what
    was skipped and why) — never the extracted text.
-3. **Trim** — run `logcat_trim.py` against the extracted log from step 2, with the pinned issue
+3. **Trim** — run `log_trim.py` against the extracted log from step 2, with the pinned issue
    time (the developer's, if Intake asked for it). If Intake reported "no time window, by developer
-   choice", run it without `--at`, and say in the report that the whole log was used. First check its own `# logcat_trim: N lines -> ...` header line: if it trimmed to 0 (or
-   near-0) lines, don't treat that as "no errors in the window" — it usually means either the
+   choice", run it without `--at`, and say in the report that the whole log was used. First check its own `# log_trim: N entries -> ...` header line: if it trimmed to 0 (or
+   near-0) entries, don't treat that as "no errors in the window" — it usually means either the
    attachment's own dates don't actually cover the ticket's stated issue time (testers sometimes
    attach the wrong capture, or the ticket's timestamp is in a different timezone than the device
-   that produced the log), or the window itself is just too narrow. Check the trimmed file's own
-   date/time range against the issue time pinned in step 1, widen the window if it's just too
+   that produced the log), or the window itself is just too narrow. Check the header's `# log covers:` range
+   against the issue time pinned in step 1, widen the window if it's just too
    narrow, and otherwise ask the developer — widen the time window, use the whole log, or wrong
    attachment, stop — rather than reporting a root cause built on an empty digest.
-4. **Digest** — run `logcat_digest.py` against the trimmed log. If its table has no rows (the window
+4. **Digest** — run `log_digest.py` against the trimmed log. If its table has no rows (the window
    has lines, but no warnings or errors), an empty digest is not a root cause, and not "all clear":
-   don't Link, Map or Rank on nothing. First run `logcat_context.py` once with no `--tag`: its
-   warnings and errors from every process in the window, its lifecycle lines and its per-minute error
-   counts can show that the trouble sits in another process, or at another time, or that the log
-   doesn't cover the issue; say what it showed. Then ask the developer, with options (see `qatalyst-ask-developer`):
+   don't Link, Map or Rank on nothing. First run `log_context.py` once with no `--tag`: its
+   warnings and errors in the window, its lifecycle lines and its per-minute error
+   counts can show that the trouble sits at another time, or that the log doesn't cover the issue, and
+   a log whose levels were all inferred (`*`) or unknown (`-`) needs a look at the trimmed lines
+   themselves; say what it showed. Then ask the developer, with options (see `qatalyst-ask-developer`):
    widen the time window (then re-run Trim, which counts as a pass) · use the whole log (re-run Trim
    without `--at`) · the log shows nothing for this issue, report it as inconclusive · wrong
    attachment, stop. On "report it as inconclusive", go to **Report (no errors in the log)** below.
@@ -144,21 +158,24 @@ cause went from medium to high"). `log-analysis.md` records the count.
 6. **Map** — use `qatalyst-code-lookup` to find the real class and module behind each tag/message, and
    any recent change to those files. This, not a folder, is what grounds the root cause in the
    actual codebase — the write path itself needed no lookup or decision (step 1).
-7. **Context** — the trimmed log and the digest show the app's own errors in a window; they leave out
-   the lead-up, the other processes, the noisy Bluetooth tags, the app's start-up lines, and anything
-   earlier in the log. Before ranking, look at what they left out. Run
-   `logcat_context.py` against the extracted log (see its `--help`) with the pinned issue time and the
-   package, and pass the suspect tags from Map as `--tag` and a telling message fragment, such as a
-   status code, as `--grep`. Write it to `.logs/<ticket ID>/context-<n>.md` and read only that. Ask
-   of it:
-   - **What led up to it?** The lead-up section holds every level from every process, noise tags
-     included, so the Bluetooth stack's own connection state and disconnect reason show up here, and
+7. **Context** — the trimmed log and the digest show the errors in a window; they leave out the
+   lead-up, the entries that weren't warnings or errors (the app's own commands, Bluetooth state
+   changes), the app's launch and background lines, and anything earlier in the log. Before ranking,
+   look at what they left out. Run
+   `log_context.py` against the extracted log (see its `--help`) with the pinned issue time, and pass
+   the suspect tags from Map as `--tag` (a file tag such as `BLEManager.swift:88` matches `--tag
+   BLEManager.swift`) and a telling message fragment, such as an error code, as `--grep`. Add
+   `--process` only when the log lines carry `Name[pid:tid]`. Write it to
+   `.logs/<ticket ID>/context-<n>.md` and read only that. Ask of it:
+   - **What led up to it?** The lead-up section holds every level for the tags and patterns you gave,
+     so the Bluetooth state and disconnect reason that were logged at info level show up here, and
      the app's commands just before the failure.
-   - **Did the process die, restart or get killed?** The lifecycle section covers start, death, kill,
-     crash and ANR lines. A new PID after the failure changes the story.
+   - **Did the app restart, get killed or change state?** The lifecycle section covers launch,
+     background and foreground, termination, crash, memory-warning and Bluetooth power-state lines. A
+     second launch after the failure, or a background line just before it, changes the story.
    - **Is it new, or chronic?** The per-minute counts say whether the error began at the issue time or
      had been firing for an hour. A chronic one is probably not the cause.
-   - **What is it running on?** The environment section gives app, phone, Android and firmware versions,
+   - **What is it running on?** The environment section gives app, phone, iOS and firmware versions,
      and Bluetooth or permission state, where the log has them. Use them for the report and for the
      firmware and platform areas; never assume one that isn't there.
    - **Can the log answer at all?** The boundaries section shows where the log starts and ends and
@@ -178,7 +195,7 @@ cause went from medium to high"). `log-analysis.md` records the count.
    instead of forcing a best guess — an honest "inconclusive, here's what's missing" is better input
    to Planning than a root cause the logs don't actually support.
 10. **Report** — write `specs/bug/<ticket ID>/log-analysis.md`: start with a "Platform scope" line (as
-   `qatalyst-log-ticket-intake` reported it, with the ticket's words when it is Android only), then a "Context checked" section (what Context pulled from outside the trimmed window, what it showed,
+   `qatalyst-log-ticket-intake` reported it, with the ticket's words when it is iOS only), then a "Context checked" section (what Context pulled from outside the trimmed window, what it showed,
    what it didn't find, the log's boundaries and gaps, and anything it changed in the ranking), then the chain from cause to effects,
    noise excluded, suspect classes, and anything still unexplained. End it with an **Analysis passes**
    section that starts "Passes used: N (up to 5 allowed)", never a bare "N of 5", which reads like a
@@ -195,7 +212,7 @@ cause went from medium to high"). `log-analysis.md` records the count.
    developer which to implement, it's not your call. Either way, this is what lets
    `qatalyst-bug-planner` move on to Planning without a second investigation. Post nothing to the
    Jira ticket: the report stays in `log-analysis.md`. Never put a token, JWT or email in it —
-   `logcat_trim.py` already redacts these, but re-check before writing.
+   `log_trim.py` already redacts these, but re-check before writing.
 
 ## Report (no-log case)
 

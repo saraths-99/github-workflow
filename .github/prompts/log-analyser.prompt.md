@@ -9,9 +9,6 @@ Optional manual entry point — `qatalyst-ticket-start` now runs this automatica
 issue type matches its matched Jira project's `bug_issue_types`, so you only need this directly if
 you want to look at the logs before deciding to start the ticket at all.
 
-**Log analysis isn't ported to iOS yet** (the scripts read Android's `logcat` format): the agent says so
-and stops. The steps below apply once it is ported.
-
 Run the `qatalyst-log-analyser` agent on the ticket ID given as an argument:
 
 1. Intake the ticket **in full** via Atlassian Rovo MCP — description, every comment and the
@@ -22,13 +19,13 @@ Run the `qatalyst-log-analyser` agent on the ticket ID given as an argument:
 2. If the attachment isn't in `.logs/<ticket ID>/raw/` yet, fetch it with
    `downloadJiraIssueAttachment` (through the Atlassian `executeRead` tool) and run the `curl` it
    returns, unchanged. If that can't be done, say which step failed and ask the developer to save it
-   there. Then run `logcat_extract.py`, `logcat_trim.py`, `logcat_digest.py` and `logcat_context.py` — no
+   there. Then run `log_extract.py`, `log_trim.py`, `log_digest.py` and `log_context.py` — no
    other shell command. If the digest has no warnings or errors, ask the developer (widen the window, use the
    whole log, report it as inconclusive, or stop) rather than ranking a cause from nothing.
 3. Link and Map (Map uses `qatalyst-code-lookup` to locate the real class and module each error
-   tag belongs to, grounding the fix in actual code), then Context: run `logcat_context.py` for what the
-   trimmed log left out (the lead-up across every process, noisy Bluetooth tags, process death or
-   restart, whether the error is new or chronic, versions, and where the log starts, ends and goes
+   tag or file belongs to, grounding the fix in actual code), then Context: run `log_context.py` for what the
+   trimmed log left out (the lead-up at every level, the app's launch, background and
+   termination lines, Bluetooth state changes, whether the error is new or chronic, versions, and where the log starts, ends and goes
    silent), then Rank root-cause hypotheses. Re-run from Link as
    needed, up to 5 passes.
 4. Write `specs/bug/<ticket ID>/log-analysis.md` — deterministic from the ticket ID, nothing to ask

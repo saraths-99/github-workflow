@@ -1,44 +1,45 @@
 #!/usr/bin/env python3
-"""Normalize a raw log attachment into one plain-text file logcat_trim.py can read.
+"""Normalize a raw log attachment into one plain-text file log_trim.py can read.
 
 Handles two attachment shapes:
-  - A plain .txt/.log file (adb logcat -v threadtime format) -- copied through unchanged.
+  - A plain .txt/.log file -- copied through as UTF-8 text (a byte-order mark or UTF-16 is decoded).
   - A .zip containing one or more .txt/.log files -- extracted and, if more than one, merged in
-    chronological order (by each line's own threadtime timestamp; a line with no timestamp of its
-    own, e.g. a stack-trace continuation, stays attached to the timestamped line before it).
+    chronological order (by each line's own timestamp; a line with no timestamp of its own, e.g. a
+    stack-trace continuation, stays attached to the timestamped line before it). Entries a Mac adds
+    to a zip (__MACOSX/, ._name, .DS_Store) are skipped.
 
 Plain Python 3, no AI calls, no network access, no shell-outs (uses the stdlib zipfile module, not
 `unzip`). Guards against zip-slip paths and zip bombs. Never prints log content -- only the
 resulting file path and a short per-entry manifest (name, size, included/skipped + why), so the
 agent calling this script can report what happened without reading raw log text itself.
 
-    python3 logcat_extract.py attachment.zip -o .logs/<ticket-id>/raw/extracted
-    python3 logcat_extract.py attachment.txt -o .logs/<ticket-id>/raw/extracted
+    python3 log_extract.py attachment.zip -o .logs/<ticket-id>/raw/extracted
+    python3 log_extract.py attachment.txt -o .logs/<ticket-id>/raw/extracted
 """
 import argparse
-import re
 import sys
 import zipfile
 from pathlib import Path
 
+import log_format as lf
+
 TEXT_SUFFIXES = {".txt", ".log"}
 MAX_TOTAL_BYTES = 200 * 1024 * 1024  # zip-bomb guard
 
-THREADTIME_PREFIX_RE = re.compile(r"^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}\s")
 
-
-def timestamp_key(line):
-    m = THREADTIME_PREFIX_RE.match(line)
-    return line[:18] if m else None
+def decode(data):
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return data.decode("utf-16", errors="replace")
+    return data.decode("utf-8-sig", errors="replace")
 
 
 def merge_chronologically(blocks):
     """blocks: one list-of-lines per extracted file, each in its original order."""
-    groups = []  # [timestamp_or_None, file_index, group_index, [lines]]
+    groups = []  # [sort key or None, file_index, group_index, [lines]]
     for file_index, lines in enumerate(blocks):
         current = None
         for line in lines:
-            key = timestamp_key(line)
+            key = lf.sort_key(line)
             if key is not None:
                 current = [key, file_index, len(groups), [line]]
                 groups.append(current)
@@ -54,8 +55,13 @@ def merge_chronologically(blocks):
 
 
 def safe_member_path(name):
-    norm = Path(name)
+    norm = Path(name.replace("\\", "/"))
     return not norm.is_absolute() and ".." not in norm.parts
+
+
+def mac_junk(name):
+    path = Path(name.replace("\\", "/"))
+    return "__MACOSX" in path.parts or path.name.startswith("._") or path.name == ".DS_Store"
 
 
 def extract_zip(zip_path):
@@ -68,6 +74,9 @@ def extract_zip(zip_path):
             if not safe_member_path(name):
                 manifest.append(f"skipped {name}: unsafe path")
                 continue
+            if mac_junk(name):
+                manifest.append(f"skipped {name}: Mac metadata, not a log")
+                continue
             if Path(name).suffix.lower() not in TEXT_SUFFIXES:
                 manifest.append(f"skipped {name}: not a .txt/.log file")
                 continue
@@ -76,14 +85,14 @@ def extract_zip(zip_path):
                 manifest.append(f"stopped at {name}: extracted size would exceed the {MAX_TOTAL_BYTES} byte cap")
                 break
             with zf.open(info) as f:
-                text = f.read().decode("utf-8", errors="replace")
+                text = decode(f.read())
             blocks.append(text.splitlines(keepends=True))
             manifest.append(f"included {name} ({info.file_size} bytes)")
     return blocks, manifest
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("input")
     parser.add_argument("-o", "--outdir", required=True)
     args = parser.parse_args()
@@ -96,27 +105,29 @@ def main():
     if suffix == ".zip":
         blocks, manifest = extract_zip(in_path)
         if not blocks:
-            sys.stderr.write("logcat_extract: no .txt/.log files found in zip\n")
+            sys.stderr.write("log_extract: no .txt/.log files found in zip\n")
             for line in manifest:
                 sys.stderr.write(f"  {line}\n")
             sys.exit(1)
         merged = blocks[0] if len(blocks) == 1 else merge_chronologically(blocks)
+        if len(blocks) > 1:
+            manifest.append(f"merged {len(blocks)} files in chronological order into merged.txt")
         out_path = outdir / "merged.txt"
         with open(out_path, "w", encoding="utf-8") as f:
-            f.writelines(merged)
+            f.writelines(line if line.endswith("\n") else line + "\n" for line in merged)
     elif suffix in TEXT_SUFFIXES:
-        text = in_path.read_text(encoding="utf-8", errors="replace")
+        text = decode(in_path.read_bytes())
         out_path = outdir / in_path.name
         out_path.write_text(text, encoding="utf-8")
-        manifest = [f"copied {in_path.name} unchanged ({len(text)} chars)"]
+        manifest = [f"copied {in_path.name} as UTF-8 text ({len(text)} chars)"]
     else:
         sys.stderr.write(
-            f"logcat_extract: unsupported input type '{suffix or in_path.name}' "
+            f"log_extract: unsupported input type '{suffix or in_path.name}' "
             "(expected .txt, .log or .zip)\n"
         )
         sys.exit(1)
 
-    print(f"# logcat_extract: wrote {out_path}")
+    print(f"# log_extract: wrote {out_path}")
     for line in manifest:
         print(f"# {line}")
 

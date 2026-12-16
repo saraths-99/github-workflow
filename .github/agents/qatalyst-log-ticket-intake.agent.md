@@ -21,8 +21,8 @@ chat and stop.
 
 ## Hard scope rules
 
-- Read-only: no `edit`, no `execute`. You never run `logcat_extract.py`/`logcat_trim.py`/
-  `logcat_digest.py` and never open or download the raw attachment yourself — you only note its file
+- Read-only: no `edit`, no `execute`. You never run `log_extract.py`/`log_trim.py`/
+  `log_digest.py` and never open or download the raw attachment yourself — you only note its file
   type, name and id from the ticket's attachment list; `qatalyst-log-analyser` is the one that actually extracts
   it.
 - Never guess or ask about the feature folder — `qatalyst-log-analyser` computes that itself via

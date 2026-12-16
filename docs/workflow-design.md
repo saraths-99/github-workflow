@@ -218,22 +218,19 @@ explicit write, and GPT-6 Luna was billed 10% under the sheet, so the fallback i
 
 ## 3. Log-analysis loop (bug tickets only)
 
-**Not available on iOS yet.** The scripts below read Android's `logcat` format; the analyser says so
-and offers to continue without it. The rest of this section describes the loop to be ported.
-
 ```mermaid
 flowchart TD
     A([Intake: read ticket + every<br/>comment, pin issue time]) --> W[Fetch: download the attached log<br/>into .logs/ticket-id/raw/]
-    W --> X[Extract: logcat_extract.py<br/>.txt passthrough / .zip merge]
-    X --> B[Trim: logcat_trim.py]
+    W --> X[Extract: log_extract.py<br/>.txt passthrough / .zip merge]
+    X --> B[Trim: log_trim.py]
     B --> BW{Trimmed to ~0 lines?}
     BW -- yes --> BWX([Stop: ask developer —<br/>wrong file or window, not actually clean])
-    BW -- no --> C[Digest: logcat_digest.py]
+    BW -- no --> C[Digest: log_digest.py]
     C --> CW{Any warnings<br/>or errors?}
     CW -- no --> CWX([Ask developer: widen window,<br/>whole log, report inconclusive, or stop])
     CW -- yes --> D[Link: group related entries]
     D --> E[Map: Repowise class/module lookup]
-    E --> CX[Context: logcat_context.py —<br/>what the trimmed log left out]
+    E --> CX[Context: log_context.py —<br/>what the trimmed log left out]
     CX --> F[Rank: root-cause hypotheses]
     F --> G{One cause explains<br/>every error?}
     G -- yes --> H([Report: log-analysis.md<br/>+ suggested fix])
@@ -250,25 +247,36 @@ through the Atlassian server's `downloadJiraIssueAttachment` operation, into `.l
 If the download can't run, the developer is told which step failed and
 which file name to save the log as.
 
-Four scripts in this loop are plain Python, no AI, no network: `logcat_extract.py` normalizes the
+Four scripts in this loop are plain Python, no AI, no network: `log_extract.py` normalizes the
 raw attachment (a plain `.txt`/`.log` passes through unchanged; a `.zip` is extracted and, if it
-holds more than one text log, merged in chronological order) into the single file `logcat_trim.py`
-expects, `logcat_digest.py` groups that trimmed log's warnings and errors by signature, and
-`logcat_context.py` goes back to the full log for what those two leave out.
+holds more than one text log, merged in chronological order) into the single file `log_trim.py`
+expects, `log_digest.py` groups that trimmed log's warnings and errors by signature, and
+`log_context.py` goes back to the full log for what those two leave out.
 
-**Why Context exists.** `logcat_trim.py` keeps only the app's own process, a window of 120 s before and
-30 s after the issue time, and drops `BluetoothLeScanner`, `bt_btm` and the `BtGatt.*` tags unless a line is an
-error; the digest then keeps only warnings and errors. That finds the app's errors and hides the things that
-explain them: the Bluetooth stack's own connection state and disconnect reason (another process, a noise
-tag), the app's commands before the failure, the process dying or being restarted, whether the same error had
-been firing for an hour, the app, phone, OS and firmware versions, and whether the log even covers the
-failure. `logcat_context.py` reads the extracted log again with the same redaction and returns those as one
+**What log they read.** The attachment is the app's own text log, not an Android `logcat` capture, so the
+scripts share one format-tolerant reader (`log_format.py`) instead of a fixed column layout. A line starts
+with a timestamp (ISO `2026-12-16 10:00:00.123`, with or without a time zone offset, `12-16 10:00:00`,
+`Dec 16 10:00:00`, month-first `12/16/2026`, or time only), followed in any usual order by an optional
+`Name[pid:tid]`, a level (`[ERROR]`, `WARN`, `E/`, an emoji) and a tag (`[BLEManager]`, `BLEManager.swift:88`,
+`BLEManager:`), or the app's own `TIME: TIME File.swift function(args) line: 12: message` (no level; tag
+`File.swift:12`). A line with no timestamp (a stack trace, a dumped object) stays with the entry before it. When a
+line has no level, one is inferred from its wording and marked `*`, so an unleveled log still yields a digest,
+with a flag that it is a guess. Times are compared as written in the log; a zip of several logs is merged in
+chronological order, and the Mac's `__MACOSX` and `._` entries are skipped. Tokens, passwords, PINs,
+JWTs and emails are redacted before anything is written.
+
+**Why Context exists.** `log_trim.py` keeps a window of 120 s before and 30 s after the issue time (and only
+the app's process, when the log names one), and drops any noise tag it is given unless a line is an error; the
+digest then keeps only warnings and errors. That finds the errors and hides the things that explain them:
+the Bluetooth state and disconnect reason logged at info level, the app's commands before the failure, the app
+being backgrounded, killed or relaunched, whether the same error had been firing for an hour, the app, phone, OS and firmware versions, and whether the log even covers the
+failure. `log_context.py` reads the extracted log again with the same redaction and returns those as one
 capped report (150 lines per section, the nearest the issue time kept): log boundaries and gaps, environment
-lines, process lifecycle, a lead-up window of every level from every process for the given tags and patterns,
+lines, app lifecycle, a lead-up window of every level for the given tags and patterns,
 and per-minute counts over the whole log. It runs between Map and Rank, and again in Refine with other tags;
 `log-analysis.md` gets a "Context checked" section. Its environment and lifecycle matching uses fixed
 patterns, so finding nothing there is not proof that nothing is in the log. It is the one place besides
-`logcat_trim.py` that reads the raw log, and the analyser still never does.
+`log_trim.py` that reads the raw log, and the analyser still never does.
 
 ## 4. Agents
 
@@ -541,10 +549,11 @@ versus a convention this workflow invented for itself.
     │   ├── qatalyst-security-reviewer.agent.md
     │   └── qatalyst-error-handling-reviewer.agent.md
     ├── log-analyser/
-    │   ├── scripts/logcat_extract.py
-    │   ├── scripts/logcat_trim.py
-    │   ├── scripts/logcat_digest.py
-    │   └── scripts/logcat_context.py   what the trim and digest leave out: lead-up, other processes, lifecycle, history, versions
+    │   ├── scripts/log_extract.py
+    │   ├── scripts/log_trim.py
+    │   ├── scripts/log_digest.py
+    │   ├── scripts/log_context.py   what the trim and digest leave out: lead-up, lifecycle, history, versions
+    │   └── scripts/log_format.py    the shared reader: timestamps, levels, tags, redaction
     ├── skills/
     │   ├── qatalyst-new-feature/SKILL.md
     │   ├── qatalyst-new-screen/SKILL.md
@@ -598,7 +607,7 @@ specs/<bug|feature>/<ticket-id>/
 
 .logs/<ticket-id>/
 ├── raw/                 as captured (.txt/.log, or a .zip) — qatalyst-log-analyser's rules say never read it; the attachment download (a single https `curl -o`) writes here
-│   └── extracted/        logcat_extract.py's output — still the full raw log, so the same rule applies
+│   └── extracted/        log_extract.py's output — still the full raw log, so the same rule applies
 ├── trimmed.log           redacted + windowed — what qatalyst-log-analyser actually reads
 ├── digest.md             error groups with counts and first/last times
 ├── workflow-report.md    written when every task is ticked: analysis passes (bugs), what changed, who depends on it, risk, and whether Repowise's index was used

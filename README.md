@@ -21,7 +21,7 @@ where every file lives — see [`docs/workflow-design.md`](docs/workflow-design.
 | **`.github/prompts/`** | `*.prompt.md` files behind each slash command: `/qatalyst-ticket-start`, `/qatalyst-ticket-ship`, `/log-analyser`, `/qatalyst-write-tests`, and the `/qatalyst-new-*` and `/qatalyst-storage-migration` skills' commands |
 | **`.mcp.json`** | Portable workspace MCP server config (Atlassian and Repowise) — the one file VS Code Copilot and the Copilot CLI both actually auto-discover. Its Repowise entry has two placeholders to fill in per machine |
 | **`.github/workflow-guide.md`** | The developer's guide to using the workflow day to day: Repowise, MCP servers, per-IDE differences, the ticket flow (read it in the app repo) |
-| **`.github/log-analyser/`** | The log-analysis loop's scripts: extract, trim, digest, and `logcat_context.py` for what the trimmed log leaves out |
+| **`.github/log-analyser/`** | The log-analysis loop's scripts: extract, trim, digest, and `log_context.py` for what the trimmed log leaves out. They read the app's plain text log (or a zip of several) as it is, with no log format to set |
 | **`.github/token-tracker/`** | Per-ticket token usage: `token_tracker.py`, the dashboard (`serve_report.py` with `Report.html`, every ticket's runs added up), `token_credits.py` (tokens to AI credits from your price sheet) and the VS Code setting it needs (VS Code only) (see the guide's "Token usage per ticket") |
 | **`project-context.md`**, **`architecture.md`** | What this app is and how it's built — filled in once by hand, then edited directly as facts change (never regenerated) |
 | **`specs/.templates/`** | Scaffold for `tasks.md` — a ticket's one spec file — copied into a ticket's own `specs/<bug\|feature>/<ticket-id>/` folder |

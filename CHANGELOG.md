@@ -10,6 +10,47 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.0] - 2026-12-16 (develop-halo-ios)
+
+### Added
+- Log analysis for iOS bug tickets. The attachment is the app's own text log (a `.txt`/`.log`, or a
+  `.zip` of several), not an Android `logcat` capture, so the scripts now read it as it is: a timestamp
+  at the start of each line (ISO with or without a time zone offset, `12-16 10:00:00`, `Dec 16 10:00:00`,
+  month-first dates or time only), then optionally `Name[pid:tid]`, a level (`[ERROR]`, `WARN`, `E/`, an
+  emoji) and a tag (`[BLEManager]`, `BLEManager.swift:88`, `BLEManager:`). Lines with no timestamp, such
+  as a stack trace, stay with the entry before them.
+- A line with no level gets one inferred from its wording and marked `*` (`E*`), so a log with no levels
+  still gives a digest; the analyser treats a starred level as a guess.
+- Tokens, passwords, passcodes, PINs and user codes are redacted as well as JWTs and emails; this also
+  catches `refresh_token`, JSON `"password": "..."` and `Authorization: Bearer ...`. A JWT is now only
+  something starting `eyJ`, so enum names like `ConsumerSdk.BatteryStatusType.normalOperatingState` stay
+  readable, and `token = nil` or `auth=loggedOut` are kept, because they say whether a token existed.
+- `--at` takes a date as well as a time (`"2026-12-16 16:51:43"`), so a log that spans days is windowed
+  on the right day.
+- The digest has a "First detail line" column taken from the entry's continuation lines.
+- The app's own log layout (`TIME: TIME File.swift function(args) line: 12: message`, with `❗Todo--> ` on flagged
+  lines and tab-indented continuation lines) is read directly, checked against a real QA log: the tag is
+  `File.swift:12` (`--tag File.swift` matches it), the function name starts the message, the second time is
+  dropped, and a flagged line is at least a warning.
+- Context's environment section also reads continuation lines (the app prints `iOS: 18.7.9` and `Model:` under
+  its start-up line).
+- Zips made on a Mac no longer fail on `__MACOSX/` and `._` entries, and a UTF-8 BOM or UTF-16 log is read.
+
+### Changed
+- The scripts are renamed `log_extract.py`, `log_trim.py`, `log_digest.py` and `log_context.py`
+  (`log_format.py` is the shared reader). `--package` is gone; `--process` / `--pid` apply only when
+  the log lines carry `Name[pid:tid]`.
+- Context's lifecycle section looks for launch, background/foreground, termination, crash, memory
+  warning and Bluetooth power-state lines, and its environment section for iOS, device, app and
+  firmware versions and Bluetooth state, instead of Android process and `ActivityManager` lines.
+- `qatalyst-log-analyser`'s platform handling is "iOS only" (rank causes in the iOS app and iOS
+  behaviour, never a firmware or cloud fix), as in the planners.
+
+### Removed
+- The "log analysis isn't ported to iOS yet" stop in the analyser, the `/log-analyser` prompt and the guide.
+- The default noise tags (they were Android Bluetooth tags); `--extra-noise-tag` and `--noise-tags-file`
+  still work.
+
 ## [0.14.2] - 2026-12-11 (develop-halo-ios)
 
 ### Changed

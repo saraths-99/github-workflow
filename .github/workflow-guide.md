@@ -5,7 +5,7 @@ when you need it: setting up Repowise and the MCP servers, running in VS Code, a
 flow.
 
 **iOS:** the workflow runs in VS Code on macOS, and builds and tests run in its terminal. Log
-analysis isn't ported yet: a bug ticket offers to continue without it.
+analysis reads the app's plain text log (or a zip of several) attached to the bug ticket.
 
 ## Repowise (optional)
 
@@ -146,7 +146,7 @@ handing off to another, never by picking it yourself.
 1. Reads the ticket's Jira issue type against `copilot-instructions.md`'s configured
    `bug_issue_types`; routes to the log-analysis loop automatically for a bug, no separate step. The
    loop doesn't stop at the trimmed log: a Context step goes back to the full log for what the trim and
-   digest leave out (the Bluetooth stack's own lines, the lead-up, the app dying or restarting,
+   digest leave out (the Bluetooth state lines, the lead-up, the app being backgrounded, killed or relaunched,
    whether the error was already firing earlier, versions, gaps) before it ranks a cause, and
    `log-analysis.md` records what it checked.
 2. Hands off to `qatalyst-bug-planner` (for a bug) or `qatalyst-feature-planner` (otherwise), which
