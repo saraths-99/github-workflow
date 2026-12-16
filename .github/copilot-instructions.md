@@ -56,7 +56,8 @@ base_branch: <FILL IN: e.g. develop>
 - DI: default initializer arguments; `@Injected` or the app container's `@Injectable` where already used.
 - Errors: a failure reaches the caller as an error, never an empty value.
 - Storage: tokens and keys only in the Keychain.
-- Build and test with `xcodebuild` in the terminal. Never commit `USE_LOCAL = true`.
+- Build and test with the `mobilebuildmcp` server when it is running, else `xcodebuild` in the terminal
+  (`build.instructions.md`). Never commit `USE_LOCAL = true`.
 
 See the path-specific files under `.github/instructions/` for the detail behind each rule.
 

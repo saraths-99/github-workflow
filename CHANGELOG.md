@@ -10,6 +10,23 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.1] - 2026-12-16 (develop-halo-ios)
+
+### Added
+- The MobileBuildMCP server (`mobilebuildmcp mcp`) in `.mcp.json`. Builds and test runs go through its
+  simulator tools, with `xcodebuild` as the fallback. The developer, the ship step and the test writers
+  that build list `mobilebuildmcp/*` as a tool, and `build.instructions.md` says to use it first.
+- `/qatalyst-ticket-start` has a build tool check next to the Repowise one: it calls the server's
+  `doctor` tool at the start of every ticket and, if the server isn't running, asks the developer (set it
+  up and check again, continue with `xcodebuild`, or stop). It never runs `brew` itself.
+- The workflow guide, design doc and README cover the install (`brew install
+  getsentry/xcodebuildmcp/mobilebuildmcp`, or `brew trust --formula` first), how to check it and the
+  troubleshooting. Install never overwrites `.mcp.json`, so an app repo that already has one adds the
+  entry by hand (the guide gives the line).
+
+### Fixed
+- The design doc still said log analysis wasn't ported to iOS.
+
 ## [0.15.0] - 2026-12-16 (develop-halo-ios)
 
 ### Added

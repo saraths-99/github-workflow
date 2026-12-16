@@ -6,7 +6,16 @@ applyTo: "**/Podfile,**/*.podspec,**/Package.swift,**/*.xcconfig,**/*.pbxproj,**
 
 ## Building and testing
 
-Run these in the VS Code terminal, from `repository_halo_ios`:
+**Use the `mobilebuildmcp` server first.** `qatalyst-ticket-start` checks at the start of every ticket
+that it is running, and tells you the result. When it is ready, build and run the tests with its
+simulator tools rather than `xcodebuild`: they return the errors and the test results already read out,
+and they keep the scheme and simulator in the session. List what it offers with
+`mobilebuildmcp tools`. `build_run_sim` also installs and launches the app, so use it only when a task
+needs the app running; for a plain build or a test run, use its simulator build and test tools. Call
+`list_schemes` if you don't know the scheme. Never edit signing settings through it either.
+
+When the server isn't ready (the developer chose to continue without it, or a call to it fails), run
+this in the VS Code terminal, from `repository_halo_ios`:
 
 ```bash
 xcodebuild -workspace Kwikset.xcworkspace -scheme Kwikset -destination 'platform=iOS Simulator,name=<an installed simulator>' build
@@ -15,8 +24,9 @@ xcodebuild -workspace Kwikset.xcworkspace -scheme Kwikset -destination 'platform
 Use `test` in place of `build` to run the tests, with `-only-testing:KwiksetTests/<class>` for just the
 ones the change touches. An SDK repo has its own workspace or package and scheme.
 
-If `xcodebuild` can't run, say the build and tests were not run. Never
-report a build or test you didn't run.
+If neither the server nor `xcodebuild` can run, say the build and tests were not run. Never
+report a build or test you didn't run, and name the tool you used ("via mobilebuildmcp" or the
+`xcodebuild` command).
 
 ## Files and targets
 

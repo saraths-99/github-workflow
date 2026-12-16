@@ -64,16 +64,17 @@ with `repowise telemetry disable` if your project needs that. To remove it from 
 
 ## MCP servers
 
-The agents reach Jira, Confluence and Repowise through MCP servers. The app repo's
+The agents reach Jira, Confluence, Repowise and the build tool through MCP servers. The app repo's
 `.mcp.json` lists them:
 
 | Server | Used for | Needed? |
 |---|---|---|
 | `atlassian-rovo` | Reading the ticket and its comments, Confluence pages, moving the ticket to In Progress | **Yes** — `/qatalyst-ticket-start` reads the ticket's issue type from Jira, so the flow can't start without it. The workflow doesn't use the Bitbucket tools: it never pushes or opens a PR. |
 | `repowise` | Code map, callers, change risk | Optional — needs Repowise installed and the repos indexed first (see [Repowise](#repowise-optional)), and its entry filled in as described below |
+| `mobilebuildmcp` | Building and running the tests: build errors and test results come back already read out, not as a terminal log | Recommended — macOS only, and installed first (see below). Without it the agents fall back to `xcodebuild` in the terminal |
 
 Keep the server names as they are: the agents find the tools by them (`atlassian-rovo/*`,
-`repowise/*`), so a server added under another name is invisible to them. That includes the
+`repowise/*`, `mobilebuildmcp/*`), so a server added under another name is invisible to them. That includes the
 Atlassian entry the IDE's MCP registry offers (named `com.atlassian/atlassian-mcp-server`): it points
 to the same URL, but under that name the agents don't see its tools. Use `atlassian-rovo` and remove
 the registry entry, so only one Atlassian server is listed.
@@ -96,6 +97,34 @@ the registry entry, so only one Atlassian server is listed.
 - Until you edit them the `repowise` server fails to start; the ticket flow then offers to continue
   without Repowise.
 
+**Install MobileBuildMCP.** The `mobilebuildmcp` entry needs no editing, but the program has to be on
+your Mac first (macOS 14.5 or later, Xcode 16 or later; it needs no Node when installed with Homebrew).
+Either one-line install trusts just that one formula:
+
+```bash
+brew install getsentry/xcodebuildmcp/mobilebuildmcp
+```
+
+or trust it first and install by its short name, which is what Homebrew's error message suggests:
+
+```bash
+brew trust --formula getsentry/xcodebuildmcp/mobilebuildmcp
+brew install mobilebuildmcp
+```
+
+Then check it: `mobilebuildmcp --help` prints its commands, and `mobilebuildmcp tools` lists the tools the
+agents get. If your IDE can't find the program (it doesn't always see your shell's `PATH`), put the full
+path from `which mobilebuildmcp` in the entry's `command`.
+
+**Make sure it is running.** `/qatalyst-ticket-start` calls the server's `doctor` tool at the start of
+every ticket. Ready, it says so and the developer and the ship step build and test through it. Not
+ready, it tells you which of "not installed", "not running" or "`doctor` found a problem" it is and asks:
+*I've set it up — check again*, *Continue with xcodebuild*, or *Stop, I'll set it up*. To check by hand,
+start the server from **MCP: List Servers**, then ask Copilot to call the `doctor` tool, or run
+`mobilebuildmcp daemon list` in a terminal. Only the simulator tools are on by default, which is all the
+build and the tests need; a project that wants more turns them on in `.mobilebuildmcp/config.yaml`
+(`enabledWorkflows`) or with the `MOBILEBUILDMCP_ENABLED_WORKFLOWS` environment variable.
+
 **VS Code.** VS Code reads `.mcp.json` from the workspace root by itself (the setting
 `chat.mcp.workspaceRootConfig.enabled`, on by default). Open the Chat view's tools menu or run
 **MCP: List Servers**, start each server, and sign in to Atlassian in the browser when asked. If the
@@ -112,6 +141,11 @@ and never commit it.
 
 **If something doesn't connect:**
 - *"requires authorization"* — sign in to Atlassian from the server's entry in the MCP list.
+- *`mobilebuildmcp` won't start* — the program isn't installed (`which mobilebuildmcp` prints nothing;
+  install it as above), or the IDE can't find it (use the full path from `which`). Start it again from
+  the MCP list and ask for `doctor`.
+- *`mobilebuildmcp` is missing from an app repo installed before 0.15.1* — install never overwrites
+  `.mcp.json`, so add the entry by hand: `"mobilebuildmcp": {"command": "mobilebuildmcp", "args": ["mcp"]}`.
 - *`repowise` timed out* — Repowise isn't installed or the repo isn't indexed yet (see [Repowise](#repowise-optional)).
 - *`invalid_token` for Atlassian* — the sign-in expired or was revoked. Restart the server from
   the MCP list and sign in again. While the server is stopped, the agents get none of its tools,

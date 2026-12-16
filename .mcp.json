@@ -9,6 +9,12 @@
         "mcp",
         "<REPOWISE_PROJECT_PARENT_FOLDER>"
       ]
+    },
+    "mobilebuildmcp": {
+      "command": "mobilebuildmcp",
+      "args": [
+        "mcp"
+      ]
     }
   }
 }

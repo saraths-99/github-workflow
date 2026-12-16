@@ -112,6 +112,31 @@ change's callers in the other repos — without it they read only the files they
 5. Tell every agent you hand off to the outcome ("Repowise: ready" or "Repowise: the developer
    chose to continue without it"), so none of them re-checks or re-asks.
 
+## Build tool check
+
+Right after the Repowise check, once per run (a resume too), check that the `mobilebuildmcp` server is
+running. It is what the developer and the ship step build and test with (`build.instructions.md`), so a
+ticket finds out now that it isn't, not after the first task.
+
+1. Call its `doctor` tool (read-only). If it answers, the server is running; read its output for a
+   missing Xcode or simulator runtime. If the tool isn't offered, or the call fails or times out, the
+   server isn't running.
+2. **Ready** — say so in one line ("Build tool ready: mobilebuildmcp"), and carry on.
+3. **Not ready** — say which it is, and ask (see `qatalyst-ask-developer`), putting the command in the
+   question:
+   - the program isn't installed (`mobilebuildmcp` not found): `brew install getsentry/xcodebuildmcp/mobilebuildmcp`
+     (or `brew trust --formula getsentry/xcodebuildmcp/mobilebuildmcp` first, then `brew install mobilebuildmcp`)
+   - installed but the server isn't running or isn't listed: start it from VS Code's **MCP: List
+     Servers**; if the IDE can't find `mobilebuildmcp`, put the full path from `which mobilebuildmcp`
+     in `.mcp.json`'s `command` (`.github/workflow-guide.md`, "MCP servers")
+   - `doctor` reports a problem (Xcode, a simulator runtime): quote the line it gives
+
+   Options: I've set it up — check again · Continue with xcodebuild · Stop, I'll set it up.
+4. Never run `brew` yourself: it writes to the developer's machine.
+5. Tell every agent you hand off to the outcome ("Build tool: mobilebuildmcp ready" or "Build tool: the
+   developer chose xcodebuild"), so the developer and the ship step use the right one and none of them
+   re-checks or re-asks.
+
 ## 0. Detect whether this is a bug
 
 `jira_projects` (in `copilot-instructions.md`'s settings block) is a list, one entry per Jira

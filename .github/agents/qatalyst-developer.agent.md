@@ -3,8 +3,8 @@ name: qatalyst-developer
 description: >
   Implements tasks.md one task at a time, using the matching project skill
   for each task, and ticks each task off as it's completed. Runs local
-  builds and tests with xcodebuild.
-tools: ['read', 'edit', 'search', 'execute', 'agent', 'repowise/*', 'read_file', 'list_dir', 'get_errors', 'grep_search', 'file_search', 'semantic_search', 'insert_edit_into_file', 'create_file', 'run_in_terminal', 'get_terminal_output']
+  builds and tests with the mobilebuildmcp server, or xcodebuild when it isn't running.
+tools: ['read', 'edit', 'search', 'execute', 'agent', 'repowise/*', 'read_file', 'list_dir', 'get_errors', 'grep_search', 'file_search', 'semantic_search', 'insert_edit_into_file', 'create_file', 'run_in_terminal', 'get_terminal_output', 'mobilebuildmcp/*']
 model: ['Claude Sonnet 5.5 (copilot)']
 target: github-copilot
 user-invocable: false

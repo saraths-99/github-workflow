@@ -52,7 +52,7 @@ Bitbucket workspace `team_giga_zuul`. The app consumes the others as CocoaPods f
 - `ios_distributable_sdk` is a dependency only, pinned to a commit (base branch `main`): don't change it for a ticket.
 - `ios_multifamily` is outside this workflow (last commit 2022). **TBD:** confirm with the team.
 - **TBD:** which repository the spec folder is committed in when a ticket touches more than one.
-- The workflow runs in VS Code with GitHub Copilot, on macOS, and builds and tests with `xcodebuild`:
+- The workflow runs in VS Code with GitHub Copilot, on macOS, and builds and tests with the `mobilebuildmcp` server (`xcodebuild` when it isn't running):
   see `.github/instructions/build.instructions.md`.
 
 ## Repository layout

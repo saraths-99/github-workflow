@@ -11,8 +11,9 @@ detection logic. The one remaining moving part is `install.sh` (see
 repo, that pulls the latest agents/skills/instructions/prompts/mcp config from this repo and
 overwrites them there — a one-way copy, not a generator run against detected app-repo state.
 
-**This is the iOS branch.** It runs in VS Code, builds and tests with `xcodebuild` in its terminal,
-and takes its code rules from `.github/instructions/`. Log analysis (§3) isn't ported yet.
+**This is the iOS branch.** It runs in VS Code, builds and tests with the `mobilebuildmcp` server (`xcodebuild` in its
+terminal when that isn't running), and takes its code rules from `.github/instructions/`. Log analysis (§3)
+reads the app's plain text log.
 
 ## 1. One-time manual fill-ins
 
@@ -427,6 +428,7 @@ edits are covered only by Copilot's own approval prompts, so read them before yo
 |---|---|---|
 | Atlassian Rovo MCP | Jira and Confluence (Bitbucket tools aren't used by the workflow) | OAuth (Jira/Confluence) |
 | Repowise | Code map, risk, dead-code (advisory only) | None — local, optional |
+| MobileBuildMCP (`mobilebuildmcp mcp`) | Build and test through the simulator tools, with the errors and results read out (macOS only; checked at the start of every ticket, `xcodebuild` is the fallback) | None — local, recommended |
 
 `/qatalyst-ticket-start` checks Repowise at the start of every ticket. If it isn't ready (not
 installed, not indexed, or repos missing or behind), it asks the developer to set it up, continue
