@@ -334,8 +334,9 @@ yourself. It is built to be quick: everything runs once and it asks you one ques
    `report --open` when you want it.
 
 **Commit message.** The title is `<ticket ID> - <what the change does>` (72 characters or fewer, always
-starting with the ticket ID). The body gives the reason (the root cause for a
-bug), the changes grouped by task, and a line on tests. It is built only from the diff, `tasks.md`
+starting with the ticket ID). The body is short (8 lines at most): one sentence on
+the reason (the root cause for a bug), up to three bullets for the changes grouped by task, and a line on
+tests. It is built only from the diff, `tasks.md`
 and `log-analysis.md`, and never holds a log excerpt, a secret or an AI sign-off line. It is saved
 to `.logs/<ticket ID>/commit-message.md` (git-ignored). If you cancel at the commit question, the
 message stays there for you to copy for your own commit, and `/qatalyst-ticket-ship` reuses it as long

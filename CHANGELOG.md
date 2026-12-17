@@ -10,6 +10,13 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.3] - 2026-12-17 (develop-halo-ios)
+
+### Changed
+- The commit messages `qatalyst-commit-message` writes are shorter: the body is at most 8 lines, with a
+  one-sentence why, up to three one-line bullets, one tests line and one line per open item. It cuts
+  filler words, and a small change gets just the title and the why line.
+
 ## [0.15.2] - 2026-12-17 (develop-halo-ios)
 
 ### Changed
