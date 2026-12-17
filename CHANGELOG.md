@@ -10,6 +10,15 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.2] - 2026-12-17 (develop-halo-ios)
+
+### Changed
+- The `mobilebuildmcp` entry in `.mcp.json` now runs through `npx` (`npx -y mobilebuildmcp@2.7.1 mcp`,
+  `"type": "stdio"`, pinned to the latest release at the time, so a new one can't change builds unnoticed;
+  the guide says how to move to another version) instead of a Homebrew-installed program, so it needs Node 18 or later and no
+  install. The guide keeps the Homebrew install as an alternative, and the ticket-start check names
+  `npx` and Node, not `brew`.
+
 ## [0.15.1] - 2026-12-16 (develop-halo-ios)
 
 ### Added

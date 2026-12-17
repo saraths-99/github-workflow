@@ -10,7 +10,7 @@ applyTo: "**/Podfile,**/*.podspec,**/Package.swift,**/*.xcconfig,**/*.pbxproj,**
 that it is running, and tells you the result. When it is ready, build and run the tests with its
 simulator tools rather than `xcodebuild`: they return the errors and the test results already read out,
 and they keep the scheme and simulator in the session. List what it offers with
-`mobilebuildmcp tools`. `build_run_sim` also installs and launches the app, so use it only when a task
+`npx -y mobilebuildmcp@2.7.1 tools`. `build_run_sim` also installs and launches the app, so use it only when a task
 needs the app running; for a plain build or a test run, use its simulator build and test tools. Call
 `list_schemes` if you don't know the scheme. Never edit signing settings through it either.
 

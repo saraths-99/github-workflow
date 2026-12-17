@@ -71,7 +71,7 @@ The agents reach Jira, Confluence, Repowise and the build tool through MCP serve
 |---|---|---|
 | `atlassian-rovo` | Reading the ticket and its comments, Confluence pages, moving the ticket to In Progress | **Yes** — `/qatalyst-ticket-start` reads the ticket's issue type from Jira, so the flow can't start without it. The workflow doesn't use the Bitbucket tools: it never pushes or opens a PR. |
 | `repowise` | Code map, callers, change risk | Optional — needs Repowise installed and the repos indexed first (see [Repowise](#repowise-optional)), and its entry filled in as described below |
-| `mobilebuildmcp` | Building and running the tests: build errors and test results come back already read out, not as a terminal log | Recommended — macOS only, and installed first (see below). Without it the agents fall back to `xcodebuild` in the terminal |
+| `mobilebuildmcp` | Building and running the tests: build errors and test results come back already read out, not as a terminal log | Recommended — macOS only, needs Node 18 or later (see below). Without it the agents fall back to `xcodebuild` in the terminal |
 
 Keep the server names as they are: the agents find the tools by them (`atlassian-rovo/*`,
 `repowise/*`, `mobilebuildmcp/*`), so a server added under another name is invisible to them. That includes the
@@ -97,31 +97,34 @@ the registry entry, so only one Atlassian server is listed.
 - Until you edit them the `repowise` server fails to start; the ticket flow then offers to continue
   without Repowise.
 
-**Install MobileBuildMCP.** The `mobilebuildmcp` entry needs no editing, but the program has to be on
-your Mac first (macOS 14.5 or later, Xcode 16 or later; it needs no Node when installed with Homebrew).
-Either one-line install trusts just that one formula:
+**MobileBuildMCP needs Node, not an install.** The `mobilebuildmcp` entry needs no editing. It runs
+`npx -y mobilebuildmcp@2.7.1 mcp`, so the first start downloads that one version (it needs Node.js 18 or
+later, a network connection, macOS 14.5 or later and Xcode 16 or later) and later starts reuse it. Check that `npx` is found in a terminal: `npx --version`. If your IDE can't find it (it
+doesn't always see your shell's `PATH`), put the full path from `which npx` in the entry's `command`.
+
+**The version is pinned on purpose** (`@2.7.1`, the latest when this was written), so a new release can't change
+how your builds run without anyone choosing it. `.mcp.json` is plain JSON and can't hold a comment, so this
+is where it is written down. To move to another version, change the number in the entry's `args` (see
+what is out with `npm view mobilebuildmcp version`), restart the server from **MCP: List Servers** and run
+`doctor`; this workflow repo's own `.mcp.json` should then be changed to match. Writing `@latest` instead
+always takes the newest release.
+
+To avoid the download altogether, install it with Homebrew and point the entry at it:
 
 ```bash
 brew install getsentry/xcodebuildmcp/mobilebuildmcp
 ```
 
-or trust it first and install by its short name, which is what Homebrew's error message suggests:
-
-```bash
-brew trust --formula getsentry/xcodebuildmcp/mobilebuildmcp
-brew install mobilebuildmcp
-```
-
-Then check it: `mobilebuildmcp --help` prints its commands, and `mobilebuildmcp tools` lists the tools the
-agents get. If your IDE can't find the program (it doesn't always see your shell's `PATH`), put the full
-path from `which mobilebuildmcp` in the entry's `command`.
+(or `brew trust --formula getsentry/xcodebuildmcp/mobilebuildmcp` first, then `brew install mobilebuildmcp`),
+then set `"command": "mobilebuildmcp"` and `"args": ["mcp"]`. To see the tools the agents get, run
+`npx -y mobilebuildmcp@2.7.1 tools` (or `mobilebuildmcp tools` if you installed it).
 
 **Make sure it is running.** `/qatalyst-ticket-start` calls the server's `doctor` tool at the start of
 every ticket. Ready, it says so and the developer and the ship step build and test through it. Not
 ready, it tells you which of "not installed", "not running" or "`doctor` found a problem" it is and asks:
 *I've set it up — check again*, *Continue with xcodebuild*, or *Stop, I'll set it up*. To check by hand,
 start the server from **MCP: List Servers**, then ask Copilot to call the `doctor` tool, or run
-`mobilebuildmcp daemon list` in a terminal. Only the simulator tools are on by default, which is all the
+`npx -y mobilebuildmcp@2.7.1 daemon list` in a terminal. Only the simulator tools are on by default, which is all the
 build and the tests need; a project that wants more turns them on in `.mobilebuildmcp/config.yaml`
 (`enabledWorkflows`) or with the `MOBILEBUILDMCP_ENABLED_WORKFLOWS` environment variable.
 
@@ -141,11 +144,12 @@ and never commit it.
 
 **If something doesn't connect:**
 - *"requires authorization"* — sign in to Atlassian from the server's entry in the MCP list.
-- *`mobilebuildmcp` won't start* — the program isn't installed (`which mobilebuildmcp` prints nothing;
-  install it as above), or the IDE can't find it (use the full path from `which`). Start it again from
-  the MCP list and ask for `doctor`.
+- *`mobilebuildmcp` won't start* — `npx` isn't found or is too old (`npx --version`; Node 18 or later;
+  use the full path from `which npx` if the IDE can't see it), or there's no network for the first
+  download. Start it again from the MCP list and ask for `doctor`.
 - *`mobilebuildmcp` is missing from an app repo installed before 0.15.1* — install never overwrites
-  `.mcp.json`, so add the entry by hand: `"mobilebuildmcp": {"command": "mobilebuildmcp", "args": ["mcp"]}`.
+  `.mcp.json`, so add the entry by hand:
+  `"mobilebuildmcp": {"type": "stdio", "command": "npx", "args": ["-y", "mobilebuildmcp@2.7.1", "mcp"]}`.
 - *`repowise` timed out* — Repowise isn't installed or the repo isn't indexed yet (see [Repowise](#repowise-optional)).
 - *`invalid_token` for Atlassian* — the sign-in expired or was revoked. Restart the server from
   the MCP list and sign in again. While the server is stopped, the agents get none of its tools,

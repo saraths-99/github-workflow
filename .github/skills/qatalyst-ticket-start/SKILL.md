@@ -124,15 +124,15 @@ ticket finds out now that it isn't, not after the first task.
 2. **Ready** — say so in one line ("Build tool ready: mobilebuildmcp"), and carry on.
 3. **Not ready** — say which it is, and ask (see `qatalyst-ask-developer`), putting the command in the
    question:
-   - the program isn't installed (`mobilebuildmcp` not found): `brew install getsentry/xcodebuildmcp/mobilebuildmcp`
-     (or `brew trust --formula getsentry/xcodebuildmcp/mobilebuildmcp` first, then `brew install mobilebuildmcp`)
+   - `npx` isn't found or is older than Node 18 (`npx --version`): install Node.js 18 or later
    - installed but the server isn't running or isn't listed: start it from VS Code's **MCP: List
-     Servers**; if the IDE can't find `mobilebuildmcp`, put the full path from `which mobilebuildmcp`
-     in `.mcp.json`'s `command` (`.github/workflow-guide.md`, "MCP servers")
+     Servers**; if the IDE can't find `npx`, put the full path from `which npx` in `.mcp.json`'s
+     `command` (`.github/workflow-guide.md`, "MCP servers"). The first start downloads the package, so
+     it needs a network connection
    - `doctor` reports a problem (Xcode, a simulator runtime): quote the line it gives
 
    Options: I've set it up — check again · Continue with xcodebuild · Stop, I'll set it up.
-4. Never run `brew` yourself: it writes to the developer's machine.
+4. Never install anything yourself (`brew`, `npm`): it writes to the developer's machine.
 5. Tell every agent you hand off to the outcome ("Build tool: mobilebuildmcp ready" or "Build tool: the
    developer chose xcodebuild"), so the developer and the ship step use the right one and none of them
    re-checks or re-asks.

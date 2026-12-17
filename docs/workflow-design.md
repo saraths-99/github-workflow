@@ -428,7 +428,7 @@ edits are covered only by Copilot's own approval prompts, so read them before yo
 |---|---|---|
 | Atlassian Rovo MCP | Jira and Confluence (Bitbucket tools aren't used by the workflow) | OAuth (Jira/Confluence) |
 | Repowise | Code map, risk, dead-code (advisory only) | None — local, optional |
-| MobileBuildMCP (`mobilebuildmcp mcp`) | Build and test through the simulator tools, with the errors and results read out (macOS only; checked at the start of every ticket, `xcodebuild` is the fallback) | None — local, recommended |
+| MobileBuildMCP (`npx -y mobilebuildmcp@2.7.1 mcp`) | Build and test through the simulator tools, with the errors and results read out (macOS only; checked at the start of every ticket, `xcodebuild` is the fallback) | None — local, recommended |
 
 `/qatalyst-ticket-start` checks Repowise at the start of every ticket. If it isn't ready (not
 installed, not indexed, or repos missing or behind), it asks the developer to set it up, continue

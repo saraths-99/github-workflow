@@ -11,8 +11,11 @@
       ]
     },
     "mobilebuildmcp": {
-      "command": "mobilebuildmcp",
+      "type": "stdio",
+      "command": "npx",
       "args": [
+        "-y",
+        "mobilebuildmcp@2.7.1",
         "mcp"
       ]
     }
