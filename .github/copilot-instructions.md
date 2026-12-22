@@ -65,6 +65,7 @@ See the path-specific files under `.github/instructions/` for the detail behind 
 
 - `.github/instructions/swift.instructions.md`
 - `.github/instructions/swiftui.instructions.md`
+- `.github/instructions/localization.instructions.md`
 - `.github/instructions/dependency-injection.instructions.md`
 - `.github/instructions/ble-halo.instructions.md`
 - `.github/instructions/ble-gdo.instructions.md`

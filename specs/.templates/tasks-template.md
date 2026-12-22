@@ -46,6 +46,9 @@ below filled out.
 - **BLE changes:** <!-- Halo or GDO -->
 - **API changes:** <!-- REST and/or AppSync -->
 - **Database changes:** <!-- Core Data model version, Realm schemaVersion, or UserDefaults/Keychain key + migration -->
+- **Localization:** <!-- only when the ticket adds, rewrites or removes user-facing text: the English
+  keys, and that `es` and `fr-CA` are updated in the same task (localization.instructions.md). Add an
+  acceptance criterion if the wording itself is the ticket's point. -->
 - **Risks:** <!-- what could break: an existing caller, an encrypted-storage invariant, a BLE
   secure-channel assumption, a module boundary crossing -->
 

@@ -33,6 +33,9 @@ change, not you.
   the plan needs.
 - The diff follows every path instruction file under `.github/instructions/` that applies to the
   files touched.
+- **Languages follow English.** For every English user-facing string the diff adds, rewrites or
+  removes, the `es` and `fr-CA` entries are in the diff too, say the same thing, and keep the same
+  placeholders (`localization.instructions.md`). A missing, orphaned or stale translation is a comment.
 - The diff is consistent with `architecture.md` and `project-context.md` — no new layer, no
   unexplained module boundary crossing, no silent deviation from a documented pattern.
 - **The specs-only rule** — confirm that `qatalyst-bug-planner`/`qatalyst-feature-planner` and

@@ -126,6 +126,11 @@ the developer can ask for it.
    - Repowise index: ready at ticket start · developer continued without it
    - Repowise commit hook: installed · not installed · not recorded
 
+   ## Localization
+   Only when the diff adds, rewrites or removes user-facing text. One line per English key: its `es`
+   and `fr-CA` entries updated (yes or no), and which of those two the workflow wrote itself, as a
+   draft for a native speaker to review. "No user-facing text changed" otherwise.
+
    ## Blast radius
    ### Changed
    | Repo | File | Change | Symbols changed | In the index | Risk |

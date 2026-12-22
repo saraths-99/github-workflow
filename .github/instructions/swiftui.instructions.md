@@ -18,6 +18,7 @@ applyTo: "**/Views/**/*.swift,**/Features/**/*.swift,**/ShortcutsUI/**/*.swift,*
 - `MainCoordinator` already has many `…Active` flags: add a destination through a child coordinator
   rather than another flag where you can.
 - Use `HhiCommonUi` components before writing a new control.
-- User-facing text goes in `Localizable.strings`, not a literal in the view.
+- User-facing text goes in `Localizable.strings`, not a literal in the view, and in all three
+  languages (`en`, `es`, `fr-CA`): see `localization.instructions.md`.
 - Kwikset and Weiser share this code: check a UI change under both brands (`isWeiserApp`).
 - The deployment target is iOS 16: guard any newer API with `if #available`.

@@ -44,7 +44,8 @@ what's specific to a bug or a feature; this skill is the shared mechanics of bui
    go wrong around the change, each tied to the task whose test covers it — drawn from the callers
    and dependents step 2 found, `log-analysis.md`'s unexplained items, and `testing.instructions.md`'s
    checklist), Approach (only the sections that apply, citing the module map in
-   `copilot-instructions.md`), Out of scope, Open questions,
+   `copilot-instructions.md`; when the ticket adds or changes user-facing text, include the
+   **Localization** line below so `es` and `fr-CA` are planned, not forgotten), Out of scope, Open questions,
    then the ordered task checklist. Each task names the project skill `qatalyst-developer` should
    use and what `qatalyst-test-writer` should cover — the acceptance criteria and edge cases its
    test exercises (write `**Tests:** write` under the title, or `none` for a small fix: see "Keep it

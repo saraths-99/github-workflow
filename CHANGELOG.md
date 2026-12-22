@@ -10,6 +10,20 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.16.0] - 2026-12-22 (develop-halo-ios)
+
+### Added
+- Localization checks: the app ships in English, Spanish (`es`) and Canadian French (`fr-CA`), so an
+  English text change now has to be followed in the other two. New
+  `.github/instructions/localization.instructions.md` says what to check for every key added,
+  reworded or removed (the key in all three languages, the new meaning, matching placeholders and
+  plural forms, no orphans) and that the workflow's `es` and `fr-CA` text is a draft for a native
+  speaker, never final.
+- The planners add a **Localization** line to `tasks.md` when a ticket touches user-facing text,
+  `qatalyst-developer` updates all three languages in the same task, `qatalyst-code-reviewer` comments
+  on a missing or stale translation, `qatalyst-new-screen` adds text in all three, and the workflow
+  report gets a "Localization" section listing the keys whose translation the workflow wrote.
+
 ## [0.15.6] - 2026-12-22 (develop-halo-ios)
 
 ### Changed

@@ -18,7 +18,8 @@ one screen.
 3. Wire the view model using the `qatalyst-dependency-wiring` skill.
 4. Add navigation the way its neighbours do it: a `@Published` flag on the coordinator feeding
    `NavigationLink.screen(...)`, `.sheet` or `.fullScreenCover`.
-5. Add user-facing text to `Localizable.strings`.
+5. Add user-facing text to `Localizable.strings` in `en`, `es` and `fr-CA`, following
+   `localization.instructions.md`.
 6. Hand off to `qatalyst-test-writer` for the view model test.
 
 ## Done means

@@ -31,7 +31,11 @@ list, and you never skip ahead.
 - Follow every path instruction file under `.github/instructions/` that applies to the files you're
   touching (`swift.instructions.md`, `swiftui.instructions.md`, `dependency-injection.instructions.md`,
   `ble-halo.instructions.md`, `ble-gdo.instructions.md`, `data-layer.instructions.md`,
-  `build.instructions.md`) — these carry the detail behind `architecture.md`'s rules.
+  `localization.instructions.md`, `build.instructions.md`) — these carry the detail behind
+  `architecture.md`'s rules.
+- **Text follows in every language.** When a task adds, rewrites or removes user-facing English text,
+  update `es` and `fr-CA` in the same task, as `localization.instructions.md` says, and list the keys
+  whose translation you wrote for the workflow report. A task isn't ticked while a language is behind.
 - Use the project skill named in the task (`qatalyst-new-screen`, `qatalyst-new-ble-command`, `qatalyst-new-api-call`,
   `qatalyst-storage-migration`, `qatalyst-new-feature`) rather than hand-rolling the same pattern differently.
 - Build and run tests before ticking a task, the way `build.instructions.md` says. Read the test

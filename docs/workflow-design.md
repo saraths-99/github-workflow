@@ -524,6 +524,7 @@ versus a convention this workflow invented for itself.
     ├── instructions/
     │   ├── swift.instructions.md
     │   ├── swiftui.instructions.md
+    │   ├── localization.instructions.md
     │   ├── dependency-injection.instructions.md
     │   ├── ble-halo.instructions.md
     │   ├── ble-gdo.instructions.md
