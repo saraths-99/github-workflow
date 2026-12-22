@@ -10,6 +10,18 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.6] - 2026-12-22 (develop-halo-ios)
+
+### Changed
+- The Repowise check in `qatalyst-ticket-start` no longer asks "Continue without Repowise" when Repowise
+  is usable. A probe that answers means ready, whatever the status says: repos behind or not indexed
+  get a one-line note with the command, and the ticket carries on. The probe is retried once and
+  backed by a second code-graph tool before it counts as failed; a status command that fails or isn't
+  runnable never overrules it. Only a probe that doesn't answer asks, and the question now names the
+  cause (a placeholder left in `.mcp.json`, the server not started, `repowise` installed but not on
+  the PATH, or no index) instead of a general "not installed". The commit hook text now says it
+  re-indexes after commits only, and to run `repowise update --working-tree` before then.
+
 ## [0.15.5] - 2026-12-22 (develop-halo-ios)
 
 ### Changed

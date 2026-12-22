@@ -73,39 +73,56 @@ Before step 0, once per run (a resume too), check that Repowise is ready. The ap
 repositories, and Repowise is what lets the planners, the log analyser and the reviewers see a
 change's callers in the other repos — without it they read only the files they're pointed at.
 
-1. If you can run terminal commands, run `repowise status --workspace` and read which repos are
-   missing or behind. Either way, probe the MCP server with one cheap code-graph call:
-   `search_codebase` with a one-word query and `limit` 1. Don't use `get_overview`: it returns the
-   generated overview essay, which an index built with `--no-prose` (the one this workflow uses)
-   doesn't have, so it comes back unreadable on a healthy index. A "no index" reply means not
-   indexed; the tool not being offered, or a timeout, means the MCP server isn't running.
-2. **Ready** — it answers, and every repo in `project-context.md`'s repository table that is
-   cloned beside the app is indexed and up to date. Say so in one line ("Repowise ready — <number>
-   repos indexed"), then make sure the commit hook is in place (below), and carry on.
+1. **Probe the MCP server.** Call `search_codebase` with a one-word query and `limit` 1. Don't use
+   `get_overview`: it returns the generated overview essay, which an index built with `--no-prose`
+   (the one this workflow uses) doesn't have, so it comes back unreadable on a healthy index. If the
+   call fails or times out, retry it once, then try one other code-graph tool the server offers (a
+   callers or dependents lookup) before deciding it isn't answering. A "no index" reply means not
+   indexed; the tool not being offered at all means the MCP server isn't running.
+   If you can run terminal commands, also run `repowise status --workspace` to see which repos are
+   missing or behind. A failing or missing status command never overrules a probe that answered.
+2. **Ready** — the probe answered. Say so in one line ("Repowise ready — <number> repos indexed"),
+   make sure the commit hook is in place (below), and carry on. **Never ask a question when it is
+   ready**, whatever the status shows:
+   - A repo that is behind, or a repo in `project-context.md`'s repository table that is cloned but not
+     indexed: add one line to the ready message naming the repo and the command that would fix it
+     (`repowise update --workspace`, or `repowise init --yes --no-prose --no-editor-setup` from the
+     folder that holds all the repos). The index is still used; lookups in that repo may be out of
+     date or missing, and say so in the report if one is. Only the repos the ticket can touch
+     matter; ignore `ios_distributable_sdk` (a pinned dependency) and `ios_multifamily` (outside this
+     workflow).
+   - No terminal, so no status: say "Repowise ready (the index state wasn't checked)".
 
-   **The commit hook.** Repowise can re-index a repo after every commit, which keeps the index
-   current through the ticket. If you can run terminal commands, run `repowise hook status
-   --workspace` (it only reads). For each repo it reports without the hook: if that repo's
-   `.git/hooks/post-commit` already exists, it's someone else's hook, so leave it alone and say so;
-   otherwise run `repowise hook install <that repo's path>`. Never add `--security`: it installs a
-   pre-commit check that can block commits. Say in one line what happened ("Repowise commit hook
-   installed in 3 repos", "already in place", or "left alone in <repo>: it has its own post-commit
-   hook"). If a command fails, say so in one line and carry on; this never blocks the ticket. Skip it
-   when you can't run commands or the developer chose to continue without Repowise.
-3. **Not ready** — say which of these it is, and ask (see `qatalyst-ask-developer`), putting the
-   command in the question:
-   - not installed (`repowise` isn't found; with no terminal, "not installed or its MCP server isn't
-     running"): `uv tool install repowise`
-   - installed and indexed (`repowise status --workspace` is fine) but the MCP server isn't answering:
-     it is defined in `.mcp.json` as `repowise mcp <folder holding all the repos>`, local, with no API key; if its `command` or folder is still a `<...>` placeholder, that is why it won't start. Start it from VS Code's
-     **MCP: List Servers** (`.github/workflow-guide.md`, "MCP servers")
-   - not indexed, or repos missing: from the folder that holds all the repos side by side,
-     `repowise init --yes --no-prose --no-editor-setup`
-   - indexed but behind: `repowise update --workspace`
+   **The commit hook.** Repowise can re-index a repo after every commit. This keeps the index current
+   after each commit, not while a ticket's edits are still uncommitted: until the ship step commits, run
+   `repowise update --working-tree` to bring the index up to the current files. If you can run
+   terminal commands, run `repowise hook status --workspace` (it only reads). For each repo it
+   reports without the hook: if that repo's `.git/hooks/post-commit` already exists, it's someone
+   else's hook, so leave it alone and say so; otherwise run `repowise hook install <that repo's
+   path>`. Never add `--security`: it installs a pre-commit check that can block commits. Say in one
+   line what happened ("Repowise commit hook installed in 3 repos", "already in place", or "left alone
+   in <repo>: it has its own post-commit hook"). If a command fails, say so in one line and carry on;
+   this never blocks the ticket. Skip it when you can't run commands or the developer chose to
+   continue without Repowise.
+3. **Not ready** — only when the probe (with its retry and second tool) did not answer. Work out
+   which of these it is, and say that one, not a guess at all of them:
+   - `.mcp.json`'s `repowise` entry still has a `<USER_PATH>` or `<REPOWISE_PROJECT_PARENT_FOLDER>`
+     placeholder in its `command` or `args`: fill them in (its `command` is the output of `which
+     repowise`, its folder the one that holds all the repos), then start it from VS Code's **MCP:
+     List Servers** (`.github/workflow-guide.md`, "MCP servers"). This is why it won't start.
+   - The entry is filled in but the server isn't running or listed: start it from **MCP: List Servers**.
+   - With a terminal: `repowise` isn't found on the PATH. Check `~/.local/bin/repowise` before saying it
+     isn't installed: if that exists, it is installed but not on the terminal's PATH (say so, and that
+     `.mcp.json` can use the full path); if not, `uv tool install repowise`.
+   - Indexed, but the answer was "no index" or `repowise status --workspace` shows nothing indexed:
+     from the folder that holds all the repos, `repowise init --yes --no-prose --no-editor-setup`.
+   - No terminal and nothing else to go on: "the MCP server isn't answering", and what the developer
+     can check (the placeholders above, then **MCP: List Servers**).
 
-   Options: I've set it up — check again · Continue without Repowise · Stop, I'll set it up. (If
-   the MCP server is the only problem, "Continue without Repowise" means direct file reads; the
-   agents never use the CLI index themselves.)
+   Ask (see `qatalyst-ask-developer`), putting the cause and the command in the question. Options:
+   I've set it up — check again · Continue without Repowise · Stop, I'll set it up. (If the MCP
+   server is the only problem, "Continue without Repowise" means direct file reads; the agents never
+   use the CLI index themselves.)
 4. Never run `uv tool install`, `repowise init` or `repowise update` yourself — they write to the
    developer's machine, and `init` without `--no-editor-setup` writes into the repos. The commit
    hook above is the one thing you do install.
