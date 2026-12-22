@@ -15,6 +15,8 @@ Run the `qatalyst-ticket-ship` skill:
 6. Write the commit message and ask once: commit, change the message, or cancel.
 7. On "Commit", commit the ticket's files in each repo with that message. Nothing is pushed, no PR
    is opened and the ticket isn't moved.
+8. When the outcome was Successful and every commit went through, delete the ticket's working files in
+   `.logs/<ticket ID>/` and keep `workflow-report.md`.
 
 Keep the progress checklist up to date from "Reviewed" to "Committed" (the
 `qatalyst-progress-checklist` skill), rebuilding it from what's on disk first.

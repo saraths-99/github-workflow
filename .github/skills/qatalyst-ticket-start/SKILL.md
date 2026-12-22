@@ -266,6 +266,10 @@ copy. If the name they give doesn't exist, say so and ask again. Say in one line
 created from which, and, for a bug with an old `feature/` branch, that the `feature/` branch was
 left alone.
 
+This creates the branch in the app repo only. A sibling repo the ticket ends up changing is put on
+the same branch name by `qatalyst-ticket-ship`, from whatever branch that repo is on, just before it
+commits; don't create branches in the other repos here.
+
 Keep the slug short: lowercase kebab-case from the ticket summary, at most 3 words and 25
 characters, dropping filler words (the, a, to, when, on, fix, issue). Cut at a word boundary, never
 mid-word. `HALOM-123 Lock keeps retrying when the app is backgrounded` becomes

@@ -106,7 +106,8 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    successful, the message says what's open (see that skill).
 7. **Ask the developer once**, showing: the outcome line and its reasons, each repo's commit title
    and message in full, the files that will be committed in each, and the full path of
-   `.logs/<ticket ID>/workflow-report.md`. Ask with options, per `qatalyst-ask-developer`:
+   `.logs/<ticket ID>/workflow-report.md`. For each repo with changes that isn't on the ticket branch
+   yet (see step 8), also name the branch that will be created and the branch it is created from. Ask with options, per `qatalyst-ask-developer`:
    - **Commit** (worded **Commit anyway** when the outcome is Not successful).
    - **Change the message** (needs text): apply what they typed, as `qatalyst-commit-message` says,
      show the new message and ask this same question again.
@@ -117,9 +118,23 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    `Podfile`, which also rewrites `Podfile.lock`; a commit must never carry that. Don't edit or restore
    either file: leave them unstaged.
 
-   Commit in each repo, on the ticket branch (`bug/<ticket ID>-<slug>` or
-   `feature/<ticket ID>-<slug>`, as `qatalyst-ticket-start` named it; if a repo is on another branch,
-   stop and say so), SDK repos before the app. For each repo:
+   **Put every repo with changes on the ticket branch first.** `qatalyst-ticket-start` creates the
+   ticket branch only in the app repo, so a sibling repo (an SDK, `ios_core`, …) the ticket touched is
+   usually still on whatever branch it was on. For each repo with changes to commit (check with
+   `git status`; leave a repo with none alone), in this order:
+   - Already on the ticket branch (`bug/<ticket ID>-<slug>` or `feature/<ticket ID>-<slug>`, as
+     `qatalyst-ticket-start` named it): nothing to do.
+   - The ticket branch exists in that repo but it is on another branch: `git switch <ticket branch>`.
+     If that fails (the changes conflict with it), stop and say which repo.
+   - No ticket branch there: create it from the branch the repo is on now with
+     `git switch -c <ticket branch>`. This keeps the uncommitted changes and doesn't ask which branch
+     to start from. A bug's old `feature/<ticket ID>-*` branch is not the ticket branch: never switch
+     to it, even when it exists.
+   Say in one line per repo which branch was created from which, or switched to. Never create,
+   switch or reset a branch in a repo with no changes, never stash, and never use `--force` or
+   `--discard-changes`. If a repo is in a detached HEAD, mid-merge or mid-rebase, stop and say so.
+
+   Then commit in each repo, on the ticket branch, SDK repos before the app. For each repo:
    - Stage exactly the files in that repo's `Files:` line in `.logs/<ticket ID>/commit-message.md`,
      plus `specs/<bug|feature>/<ticket ID>/` in whichever repo owns the spec folder (see
      `project-context.md`'s repository table; never duplicated across repos). Never `git add -A` or
@@ -140,10 +155,22 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    names and the total cost it prints in one line, and that
    `python3 .github/token-tracker/scripts/token_tracker.py report <ticket ID> --open` opens the token
    dashboard. If it fails, say so in one line and carry on.
-10. Say what was done and what wasn't: the outcome line again, the commit's short hash and title in
+10. **Clean up, only when it all went through.** Only when the outcome was Successful and every repo's
+    commit succeeded (not after a Cancel, a failed commit, or a Not successful outcome: the open
+    items and the saved message are still needed). First add a "Committed" section to
+    `.logs/<ticket ID>/workflow-report.md`: each repo, its short hash and its commit title. Then
+    delete everything in `<app repo root>/.logs/<ticket ID>/` **except `workflow-report.md`**: `raw/`
+    (the downloaded logs, which can hold personal data), `trimmed.log`, `digest.md`, `context-*.md`,
+    `progress.md`, `in-progress.json`, `commit-message.md` and the rest. Delete by those names, from
+    that exact folder, with the ticket ID checked to be non-empty; never delete `.logs/` itself, any
+    other ticket's folder, `.logs/token-tracker/` (step 9 and the dashboard read it) or anything under
+    `specs/`, which is committed. If a delete fails, say so in one line and carry on.
+11. Say what was done and what wasn't: the outcome line again, the commit's short hash and title in
     each repo, that **nothing was pushed, no pull request was opened and the ticket wasn't moved**,
-    the branch name in each repo for the developer to push and open the pull request themselves, and
-    that `Podfile` and `Podfile.lock` were left out of the commit if they have local changes. When an
+    the branch name in each repo for the developer to push and open the pull request themselves (say
+    which repos got a new branch from this step, and what each was created from), and
+    that `Podfile` and `Podfile.lock` were left out of the commit if they have local changes. Say that
+    the working files in `.logs/<ticket ID>/` were deleted and `workflow-report.md` kept, or why nothing was. When an
     SDK repo was committed, say that the app picks it up from a non-local build only after the SDK
     change is merged to its `develop` branch.
 

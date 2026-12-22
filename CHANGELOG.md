@@ -10,6 +10,26 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.5] - 2026-12-22 (develop-halo-ios)
+
+### Changed
+- `qatalyst-ticket-ship` now cleans up after a ticket: once the outcome is Successful and every repo's
+  commit went through, it adds a "Committed" section (each repo's hash and title) to
+  `workflow-report.md`, then deletes the rest of `.logs/<ticket ID>/` (the downloaded logs, trimmed log,
+  digest, context files, progress file, `in-progress.json`, saved commit message). `workflow-report.md`,
+  `.logs/token-tracker/` and the committed `specs/` folder stay. Nothing is deleted after a cancel, a
+  failed commit or a Not successful outcome.
+
+## [0.15.4] - 2026-12-22 (develop-halo-ios)
+
+### Changed
+- `qatalyst-ticket-ship` now puts every sibling repo with changes on the ticket branch before it
+  commits. A repo not on it is switched to it if it exists there, otherwise `git switch -c` creates it
+  from the repo's current branch, keeping the uncommitted changes and without asking for a base. Repos
+  with no changes are left alone, and the approval question names each branch that will be created.
+  Before, the commit stopped when a sibling repo was on another branch. `qatalyst-ticket-start` still
+  creates the branch in the app repo only, and says so.
+
 ## [0.15.3] - 2026-12-17 (develop-halo-ios)
 
 ### Changed

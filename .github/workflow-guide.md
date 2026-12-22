@@ -226,6 +226,8 @@ handing off to another, never by picking it yourself.
    workflow report. The workflow never sends it; you paste it to the right team.
 3. Creates the ticket branch (`bug/<ticket ID>-<slug>` for a bug, `feature/<ticket ID>-<slug>` for a feature) from the branch you pick (it asks), then asks before moving the ticket to In
    Progress. A bug never reuses an old `feature/` branch; it gets its own `bug/` branch.
+   This is the app repo only: a sibling repo (an SDK, `ios_core`, …) that the ticket changes gets the same branch
+   name at commit time, created from whatever branch it is on, with its changes kept.
 4. Runs `qatalyst-developer` through every task, then goes straight on to the commit steps below in
    the same chat, without asking first.
    If a task stops moving (the same failure three times, or a build or test command silent for 10
@@ -332,6 +334,11 @@ yourself. It is built to be quick: everything runs once and it asks you one ques
    It tells you the commit and the branch name, and that nothing was pushed. Where token
    tracking is on, it then adds the last calls to the ticket's run file; open the dashboard with
    `report --open` when you want it.
+7. **Cleans up** when the outcome was Successful and every commit went through: it adds a "Committed"
+   section (each repo's hash and title) to `workflow-report.md`, then deletes the rest of
+   `.logs/<ticket ID>/` (the downloaded logs, trimmed log, digest, progress file, saved commit message).
+   `workflow-report.md` stays, and so does the committed `specs/` folder. After a cancel, a failed commit
+   or a Not successful outcome nothing is deleted.
 
 **Commit message.** The title is `<ticket ID> - <what the change does>` (72 characters or fewer, always
 starting with the ticket ID). The body is short (8 lines at most): one sentence on
