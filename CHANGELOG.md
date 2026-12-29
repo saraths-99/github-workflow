@@ -10,6 +10,16 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.16.1] - 2026-12-29 (develop-halo-ios)
+
+### Fixed
+- The log analyser can now read big logs. A 27 MB zip holding a 446 MB `.txt` was refused ("no
+  .txt/.log files found") because `log_extract.py` capped extracted size at 200 MB. The cap is now
+  2 GB, counted on the bytes really read (a zip header can understate its size). A single log is
+  streamed to disk, and `log_trim.py` reads the file in one pass keeping only the entries that
+  survive its filters, so memory stays under 200 MB. Its output is unchanged. A 467 MB log took about
+  6 minutes to trim.
+
 ## [0.16.0] - 2026-12-22 (develop-halo-ios)
 
 ### Added

@@ -60,50 +60,66 @@ def main():
     parser.add_argument("-o", "--output")
     args = parser.parse_args()
 
-    with open(args.input, encoding="utf-8-sig", errors="replace") as f:
-        raw_lines = f.readlines()
-
-    counts = lf.new_redaction_counts()
-    entries, without_ts = lf.parse_log(raw_lines, counts)
-    warnings = []
-    timed = [e for e in entries if e["secs"] is not None]
-    if not timed and entries:
-        warnings.append("no timestamps recognised in this log; every line kept as its own entry and the time window skipped")
-    elif without_ts:
-        warnings.append(f"{without_ts} lines carry no timestamp of their own (kept with the entry before them)")
-
-    before_count = len(entries)
-    log_range = f"{timed[0]['date']} {timed[0]['time']} .. {timed[-1]['date']} {timed[-1]['time']}".replace("  ", " ") if timed else "unknown"
-    explicit, inferred, unleveled = level_summary(entries)
-
-    if args.pid or args.process:
-        with_pid = [e for e in entries if e["pid"]]
-        if not with_pid:
-            warnings.append("the log lines name no process (no Name[pid:tid]); process filter skipped")
-        elif args.pid:
-            entries = [e for e in entries if not e["pid"] or e["pid"] == args.pid]
-        else:
-            want = args.process.lower()
-            entries = [e for e in entries if not e["pid"] or want in e["proc"].lower()]
-    after_process_count = len(entries)
-
     at = None
+    at_warning = None
     if args.at:
         try:
             at = lf.parse_at(args.at)
         except ValueError as exc:
             sys.exit(f"log_trim: {exc}")
     else:
-        warnings.append("no --at given; time window skipped")
-    if at is not None and not timed:
-        at = None
-    entries = [e for e in entries if lf.in_window(e, at, args.before, args.after)]
-    after_window_count = len(entries)
-
+        at_warning = "no --at given; time window skipped"
     noise_tags = load_noise_tags(args.noise_tags_file, args.extra_noise_tag)
-    entries = [e for e in entries if e["level"] in ("E", "F") or not tag_matches(e["tag"], noise_tags)]
-    after_noise_count = len(entries)
+    want_proc = args.process.lower() if args.process and not args.pid else None
 
+    # One streaming pass: each entry is counted, then kept only if it survives every filter, so a log
+    # of hundreds of MB is never held in memory.
+    counts = lf.new_redaction_counts()
+    skipped = {"without": 0}
+    before_count = after_process_count = after_window_count = 0
+    explicit = inferred = unleveled = 0
+    first = last = None
+    any_pid = False
+    kept = []
+    with open(args.input, encoding="utf-8-sig", errors="replace") as f:
+        for e in lf.iter_log(f, counts, skipped):
+            before_count += 1
+            if e["secs"] is not None:
+                first = first or e
+                last = e
+            if not e["inferred"]:
+                explicit += 1
+            elif e["level"] != "-":
+                inferred += 1
+            else:
+                unleveled += 1
+            any_pid = any_pid or bool(e["pid"])
+            if e["pid"] and args.pid and e["pid"] != args.pid:
+                continue
+            if e["pid"] and want_proc and want_proc not in e["proc"].lower():
+                continue
+            after_process_count += 1
+            if not lf.in_window(e, at, args.before, args.after):
+                continue
+            after_window_count += 1
+            if e["level"] not in ("E", "F") and tag_matches(e["tag"], noise_tags):
+                continue
+            kept.append(e)
+
+    timed = first is not None
+    warnings = []
+    if not timed and before_count:
+        warnings.append("no timestamps recognised in this log; every line kept as its own entry and the time window skipped")
+    elif skipped["without"]:
+        warnings.append(f"{skipped['without']} lines carry no timestamp of their own (kept with the entry before them)")
+    if (args.pid or args.process) and not any_pid:
+        warnings.append("the log lines name no process (no Name[pid:tid]); process filter skipped")
+    if at_warning:
+        warnings.append(at_warning)
+    log_range = f"{first['date']} {first['time']} .. {last['date']} {last['time']}".replace("  ", " ") if timed else "unknown"
+
+    entries = kept
+    after_noise_count = len(entries)
     entries = lf.fold_repeats(entries)
     after_fold_count = len(entries)
 

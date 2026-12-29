@@ -262,33 +262,45 @@ MAX_CONT_LINES = 25
 MAX_CONT_CHARS = 400
 
 
-def parse_log(raw_lines, counts=None):
-    """Redact, then read every line into entries, in file order.
+def iter_log(raw_lines, counts=None, skipped=None):
+    """Redact, then yield every entry in file order, one at a time (so a huge log is never held whole).
 
     A line with no timestamp is attached to the entry before it (a stack trace, a dumped object).
     Lines before the first timestamp, or all lines when the log has none, are separate entries with
-    no time. Returns (entries, without_timestamp) where the second value is how many lines carried no
-    timestamp of their own."""
+    no time. `skipped`, if given, is a dict whose "without" is raised by each line that carried no
+    timestamp of its own."""
     counts = counts if counts is not None else new_redaction_counts()
-    entries, current, without = [], None, 0
+    pending = None
     for raw in raw_lines:
         line = redact_line(raw.rstrip("\r\n"), counts)
         if not line.strip():
             continue
         entry = parse_line(line)
         if entry:
-            entries.append(entry)
-            current = entry
+            if pending is not None:
+                yield pending
+            pending = entry
             continue
-        without += 1
-        if current is None or current["secs"] is None:
-            current = untimed_entry(line)
-            entries.append(current)
-        elif len(current["cont"]) < MAX_CONT_LINES:
-            current["cont"].append(line.strip()[:MAX_CONT_CHARS])
+        if skipped is not None:
+            skipped["without"] += 1
+        if pending is None or pending["secs"] is None:
+            if pending is not None:
+                yield pending
+            pending = untimed_entry(line)
+        elif len(pending["cont"]) < MAX_CONT_LINES:
+            pending["cont"].append(line.strip()[:MAX_CONT_CHARS])
         else:
-            current["cont_cut"] += 1
-    return entries, without
+            pending["cont_cut"] += 1
+    if pending is not None:
+        yield pending
+
+
+def parse_log(raw_lines, counts=None):
+    """iter_log, all at once: returns (entries, without_timestamp) where the second value is how many
+    lines carried no timestamp of their own."""
+    skipped = {"without": 0}
+    entries = list(iter_log(raw_lines, counts, skipped))
+    return entries, skipped["without"]
 
 
 # ---- time arithmetic ---------------------------------------------------------------------------

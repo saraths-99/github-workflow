@@ -372,6 +372,26 @@ class Extract(Tmp):
                      "skipped ../evil.txt: unsafe path", "merged 2 files"):
             self.assertIn(note, r.stdout)
 
+    def test_log_larger_than_the_old_200mb_cap_is_read(self):
+        # 250 MB of text that compresses to a few hundred KB; the old cap refused anything over 200 MB.
+        z = self.dir / "big.zip"
+        line = "2026-12-16 10:00:00.000 [INFO] [App] hello\n"
+        with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf, zf.open("app.txt", "w") as f:
+            chunk = (line * 100000).encode()
+            for _ in range(250 * 1024 * 1024 // len(chunk) + 1):
+                f.write(chunk)
+        r = run("log_extract.py", str(z), "-o", str(self.dir / "out"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertGreater((self.dir / "out" / "merged.txt").stat().st_size, 200 * 1024 * 1024)
+
+    def test_utf16_log_in_a_zip_is_decoded_and_ends_with_a_newline(self):
+        z = self.dir / "u16.zip"
+        with zipfile.ZipFile(z, "w") as zf:
+            zf.writestr("app.log", "10:00:00 hi".encode("utf-16"))
+        r = run("log_extract.py", str(z), "-o", str(self.dir / "out"))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.dir / "out" / "merged.txt").read_text(), "10:00:00 hi\n")
+
     def test_single_file_zip_and_unusable_inputs(self):
         z = self.make_zip({"only.txt": "10:00:00 hi"})
         r = run("log_extract.py", str(z), "-o", str(self.dir / "out"))
