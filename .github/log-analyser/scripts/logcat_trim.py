@@ -140,13 +140,11 @@ def main():
     parser.add_argument("-o", "--output")
     args = parser.parse_args()
 
-    with open(args.input, encoding="utf-8", errors="replace") as f:
-        raw_lines = f.readlines()
-
-    redact_counts = {"JWT": 0, "EMAIL": 0, "TOKEN": 0}
-    redacted_lines = [redact_line(line.rstrip("\n"), redact_counts) for line in raw_lines]
-
-    pids = resolve_pids(redacted_lines, args.package, args.pid)
+    # Two streaming passes, so a file of hundreds of MB is never held in memory.
+    pids = None
+    if args.pid is not None or args.package:
+        with open(args.input, encoding="utf-8", errors="replace") as f:
+            pids = resolve_pids((line.rstrip("\n") for line in f), args.package, args.pid)
     pid_warning = None
     if args.package and pids is None:
         pid_warning = f"no process found for package '{args.package}'; process filter skipped"
@@ -160,31 +158,31 @@ def main():
             "; " if pid_warning else ""
         ) + "no --at given; time window skipped"
 
-    entries = []
-    for line in redacted_lines:
-        m = THREADTIME_RE.match(line)
-        if not m:
-            continue
-        gd = m.groupdict()
-        tag, msg = tag_and_msg(gd)
-        entries.append({
-            "date": gd["date"], "time": gd["time"], "pid": gd["pid"], "tid": gd["tid"],
-            "level": gd["level"], "tag": tag, "msg": msg,
-        })
-
-    before_count = len(entries)
-
-    if pids is not None:
-        entries = [e for e in entries if e["pid"] in pids]
-    after_process_count = len(entries)
-
-    entries = [e for e in entries if in_window(e, at_secs, args.before, args.after)]
-    after_window_count = len(entries)
-
     noise_tags = load_noise_tags(args.noise_tags_file, args.extra_noise_tag)
-    entries = [
-        e for e in entries if e["level"] == "E" or e["tag"].strip() not in noise_tags
-    ]
+    redact_counts = {"JWT": 0, "EMAIL": 0, "TOKEN": 0}
+    before_count = after_process_count = after_window_count = 0
+    entries = []  # only lines that survive every filter are kept
+    with open(args.input, encoding="utf-8", errors="replace") as f:
+        for raw in f:
+            line = redact_line(raw.rstrip("\n"), redact_counts)
+            m = THREADTIME_RE.match(line)
+            if not m:
+                continue
+            gd = m.groupdict()
+            before_count += 1
+            if pids is not None and gd["pid"] not in pids:
+                continue
+            after_process_count += 1
+            if not in_window(gd, at_secs, args.before, args.after):
+                continue
+            after_window_count += 1
+            tag, msg = tag_and_msg(gd)
+            if gd["level"] != "E" and tag.strip() in noise_tags:
+                continue
+            entries.append({
+                "date": gd["date"], "time": gd["time"], "pid": gd["pid"], "tid": gd["tid"],
+                "level": gd["level"], "tag": tag, "msg": msg,
+            })
     after_noise_count = len(entries)
 
     entries = fold_repeats(entries)

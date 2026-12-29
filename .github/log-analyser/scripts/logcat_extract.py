@@ -16,13 +16,16 @@ agent calling this script can report what happened without reading raw log text 
     python3 logcat_extract.py attachment.txt -o .logs/<ticket-id>/raw/extracted
 """
 import argparse
+import codecs
 import re
+import shutil
 import sys
 import zipfile
 from pathlib import Path
 
 TEXT_SUFFIXES = {".txt", ".log"}
-MAX_TOTAL_BYTES = 200 * 1024 * 1024  # zip-bomb guard
+MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024  # zip-bomb guard: total bytes actually extracted
+CHUNK = 1024 * 1024
 
 THREADTIME_PREFIX_RE = re.compile(r"^\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}\s")
 
@@ -58,28 +61,68 @@ def safe_member_path(name):
     return not norm.is_absolute() and ".." not in norm.parts
 
 
-def extract_zip(zip_path):
-    blocks, manifest, total = [], [], 0
-    with zipfile.ZipFile(zip_path) as zf:
-        for info in zf.infolist():
-            if info.is_dir():
-                continue
-            name = info.filename
-            if not safe_member_path(name):
-                manifest.append(f"skipped {name}: unsafe path")
-                continue
-            if Path(name).suffix.lower() not in TEXT_SUFFIXES:
-                manifest.append(f"skipped {name}: not a .txt/.log file")
-                continue
-            total += info.file_size
-            if total > MAX_TOTAL_BYTES:
-                manifest.append(f"stopped at {name}: extracted size would exceed the {MAX_TOTAL_BYTES} byte cap")
+def iter_text(zf, info, budget):
+    """Decode one zip member a chunk at a time. `budget` is a one-item list holding the bytes still
+    allowed; it is charged with what is really read (a zip header can understate its size)."""
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    with zf.open(info) as f:
+        while True:
+            chunk = f.read(CHUNK)
+            if not chunk:
                 break
-            with zf.open(info) as f:
-                text = f.read().decode("utf-8", errors="replace")
+            budget[0] -= len(chunk)
+            if budget[0] < 0:
+                raise ValueError(f"{info.filename}: extracted size exceeds the {MAX_TOTAL_BYTES} byte cap")
+            yield decoder.decode(chunk)
+        tail = decoder.decode(b"", final=True)
+        if tail:
+            yield tail
+
+
+def select_members(zf):
+    """The .txt/.log members to extract, plus a manifest of what was skipped and why."""
+    members, manifest, total = [], [], 0
+    for info in zf.infolist():
+        if info.is_dir():
+            continue
+        name = info.filename
+        if not safe_member_path(name):
+            manifest.append(f"skipped {name}: unsafe path")
+            continue
+        if Path(name).suffix.lower() not in TEXT_SUFFIXES:
+            manifest.append(f"skipped {name}: not a .txt/.log file")
+            continue
+        total += info.file_size
+        if total > MAX_TOTAL_BYTES:
+            manifest.append(f"stopped at {name}: extracted size would exceed the {MAX_TOTAL_BYTES} byte cap")
+            break
+        members.append(info)
+    return members, manifest
+
+
+def extract_zip(zip_path, out_path):
+    """Write the zip's log text to out_path. One file is streamed straight to disk, so a 450 MB log
+    never sits in memory; several files are merged chronologically, which does hold them in memory."""
+    manifest = []
+    with zipfile.ZipFile(zip_path) as zf:
+        members, manifest = select_members(zf)
+        if not members:
+            return False, manifest
+        budget = [MAX_TOTAL_BYTES]
+        if len(members) == 1:
+            with open(out_path, "w", encoding="utf-8", newline="") as out:
+                for text in iter_text(zf, members[0], budget):
+                    out.write(text)
+            manifest.append(f"included {members[0].filename} ({members[0].file_size} bytes)")
+            return True, manifest
+        blocks = []
+        for info in members:
+            text = "".join(iter_text(zf, info, budget))
             blocks.append(text.splitlines(keepends=True))
-            manifest.append(f"included {name} ({info.file_size} bytes)")
-    return blocks, manifest
+            manifest.append(f"included {info.filename} ({info.file_size} bytes)")
+    with open(out_path, "w", encoding="utf-8", newline="") as out:
+        out.writelines(merge_chronologically(blocks))
+    return True, manifest
 
 
 def main():
@@ -94,21 +137,24 @@ def main():
     suffix = in_path.suffix.lower()
 
     if suffix == ".zip":
-        blocks, manifest = extract_zip(in_path)
-        if not blocks:
+        out_path = outdir / "merged.txt"
+        try:
+            ok, manifest = extract_zip(in_path, out_path)
+        except ValueError as e:
+            sys.stderr.write(f"logcat_extract: {e}\n")
+            sys.exit(1)
+        if not ok:
             sys.stderr.write("logcat_extract: no .txt/.log files found in zip\n")
             for line in manifest:
                 sys.stderr.write(f"  {line}\n")
             sys.exit(1)
-        merged = blocks[0] if len(blocks) == 1 else merge_chronologically(blocks)
-        out_path = outdir / "merged.txt"
-        with open(out_path, "w", encoding="utf-8") as f:
-            f.writelines(merged)
     elif suffix in TEXT_SUFFIXES:
-        text = in_path.read_text(encoding="utf-8", errors="replace")
         out_path = outdir / in_path.name
-        out_path.write_text(text, encoding="utf-8")
-        manifest = [f"copied {in_path.name} unchanged ({len(text)} chars)"]
+        if out_path.resolve() != in_path.resolve():  # already in place: nothing to copy
+            with open(in_path, encoding="utf-8", errors="replace", newline="") as src, \
+                    open(out_path, "w", encoding="utf-8", newline="") as dst:
+                shutil.copyfileobj(src, dst, CHUNK)
+        manifest = [f"copied {in_path.name} unchanged ({in_path.stat().st_size} bytes)"]
     else:
         sys.stderr.write(
             f"logcat_extract: unsupported input type '{suffix or in_path.name}' "

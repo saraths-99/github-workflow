@@ -10,6 +10,15 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.13.1] - 2026-12-29
+
+### Fixed
+- The log analyser can now read big logs. A 27 MB zip holding a 446 MB `.txt` was refused ("no
+  .txt/.log files found") because `logcat_extract.py` capped extracted size at 200 MB. The cap is now
+  2 GB, counted on the bytes really read (a zip header can understate its size). A single log is
+  streamed to disk and `logcat_trim.py` reads the file in two passes, so memory stays under 100 MB
+  (a 467 MB log took about 90 seconds to trim).
+
 ## [0.13.0] - 2026-11-30
 
 ### Added
