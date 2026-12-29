@@ -10,6 +10,16 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.16.3] - 2026-12-29 (develop-halo-ios)
+
+### Fixed
+- Intake no longer asks "UI-only issue, or will you attach a log?" on a ticket that has a `.txt` or
+  `.zip` attached. Any `.txt`, `.log` or `.zip` now counts as a candidate log, whatever its name, and
+  the question is asked only when none is on a list intake really read. Intake and the Jira skill
+  must say which filenames they saw, and a list that couldn't be read is never reported as "no
+  attachments". With several candidates (say a zip and a `.txt`), all are reported, newest first, and
+  the analyser tries the next one if the first has nothing to analyse.
+
 ## [0.16.2] - 2026-12-29 (develop-halo-ios)
 
 ### Changed

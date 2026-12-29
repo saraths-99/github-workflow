@@ -24,6 +24,9 @@ Used by `qatalyst-bug-planner`, `qatalyst-feature-planner` (via `qatalyst-plan-t
    compact view leaves attachments out, so without it a ticket with a log attached looks like it has
    none. Note each attachment's numeric `id`, `filename`, `size` and `mimeType`; the id is what
    `downloadJiraIssueAttachment` needs, and it is not the media UUID inside a comment's body.
+   Report the attachment list as the filenames you saw (or "the ticket has no attachments", only
+   after this call returned an empty list). If the call failed or returned no `attachment` field,
+   say the list could not be read — never report that as "no attachments".
 4. **Note the platform scope.** Look in the description and every comment for what QA or the reporter
    says about Android, usually a line such as "Android Behaviour: Issue is not observed in Android", "works on
    Android" or "not reproducible on Android". Report one of:

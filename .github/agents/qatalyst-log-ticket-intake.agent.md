@@ -38,13 +38,23 @@ chat and stop.
    clock or a tester-given video timestamp only if the ticket text itself has no usable timestamp.
    If nothing usable exists anywhere, never guess a time: if the ticket has a log attachment, ask the
    developer (see "If there's a log but no issue time" below); if it has none, report that plainly.
-3. **Identify the log attachment** — from the attachment list `qatalyst-jira-ticket-intake` read
-   (fetched with `fields: ["attachment"]`), note the file type (`.txt`/`.log` vs `.zip`), its name
-   and its numeric attachment id. If several look like logs, note them all, newest first.
+3. **Identify the log attachments** — from the attachment list `qatalyst-jira-ticket-intake` read
+   (fetched with `fields: ["attachment"]`).
+   - First confirm that list was really fetched, and quote the filenames you saw. If the list wasn't
+     fetched or couldn't be read, fetch it now; never treat an unread list as "no attachment".
+   - Every `.txt`, `.log` or `.zip` is a candidate log, whatever its name (`notes.txt` and
+     `Untitled.txt` count) and whatever its `mimeType` says. You can't open the file, so don't judge
+     it by its name; `qatalyst-log-analyser` finds out what's inside. Images, videos and other file
+     types are not candidates.
+   - Note each candidate's file type, name and numeric attachment id, newest first. With more than
+     one (say a `.zip` and a `.txt`), report them all and don't pick between them or ask the
+     developer which is the log.
 
 ## If no log attachment is present
 
-Don't assume one is coming and don't assume it isn't needed — ask the developer, with options (see
+Only when step 3 found **no candidate at all** — no `.txt`, `.log` or `.zip` on a list you really
+read. A ticket with a `.txt` or a `.zip` never gets this question, even if you think the file isn't
+a log. Don't assume one is coming and don't assume it isn't needed — ask the developer, with options (see
 `qatalyst-ask-developer`): *"No log attachment found on this ticket."* — **UI-only issue, skip log
 analysis** · **I've attached it now, check again** · **Stop, I'll attach it later**.
 
@@ -80,7 +90,8 @@ question comes first, and this one only if an attachment then turns up.
 
 Give `qatalyst-log-analyser` exactly: the pinned issue time (and whether it came from the ticket or
 the developer), or "no time window, by developer choice", or "blocked on a missing issue time", the
-attachment's file type, name and attachment id — or, if none exists, which of the two outcomes above the developer
+every candidate's file type, name and attachment id, newest first, with the filenames you saw on the
+ticket — or, if none exists, which of the two outcomes above the developer
 chose — the ticket's platform scope from `qatalyst-jira-ticket-intake` (iOS only, with where the
 ticket says so · also on Android · not stated) — and any other ticket detail you judged relevant (a stated device/lock model, a repro step)
 in a short note. Then stop — you don't extract, trim, digest, or write anything.

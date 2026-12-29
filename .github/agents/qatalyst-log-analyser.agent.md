@@ -100,8 +100,10 @@ cause went from medium to high"). `log-analysis.md` records the count.
    are its job, not yours. Your write path, `specs/bug/<ticket ID>/`, is computed via
    `qatalyst-spec-folder-resolution` — deterministic from the ticket ID, nothing to ask about here. Three
    outcomes come back:
-   - **Attachment found** — you have the pinned issue time and the attachment's file type
-     (`.txt`/`.log` vs `.zip`); continue to Extract below.
+   - **Attachment found** — you have the pinned issue time and each candidate's file type
+     (`.txt`/`.log` vs `.zip`), newest first; continue to Extract below with the first. If its
+     digest or trimmed log has nothing to analyse, try the next candidate before asking the developer
+     about a wrong attachment.
    - **Blocked on a missing issue time** (a log exists, the ticket gives no time and the developer
      will add one) — stop here entirely, the same way as a missing attachment.
    - **Blocked on a missing attachment** (developer will attach one) — stop here entirely. Don't
