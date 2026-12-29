@@ -133,9 +133,6 @@ fi
 echo "Model provider: $PROVIDER"
 mkdir -p "$TARGET/specs/.templates"
 cp -R "$SRC/specs/.templates/." "$TARGET/specs/.templates/"
-cp "$SRC/.github/workflow-guide.md" "$TARGET/.github/workflow-guide.md"
-mkdir -p "$TARGET/docs"
-cp "$SRC/docs/workflow-design.md" "$TARGET/docs/workflow-design.md"
 
 echo "Preserving project data (only added if missing) ..."
 keep_if_present .github/copilot-instructions.md
@@ -153,7 +150,7 @@ elif ! grep -q 'github.copilot.chat.otel.dbSpanExporter.enabled' "$TARGET/.vscod
 fi
 
 touch "$TARGET/.gitignore"
-for entry in '.logs/' '.github/' '.repowise/' '.vscode/' 'docs/workflow-design.md' 'specs/.templates/'; do
+for entry in '.logs/' '.github/' '.repowise/' '.vscode/' 'specs/.templates/'; do
   grep -qxF "$entry" "$TARGET/.gitignore" || echo "$entry" >> "$TARGET/.gitignore"
 done
 

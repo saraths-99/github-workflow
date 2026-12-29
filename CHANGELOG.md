@@ -10,6 +10,14 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.16.2] - 2026-12-29 (develop-halo-ios)
+
+### Changed
+- `install.sh` no longer copies `.github/workflow-guide.md` or `docs/workflow-design.md` into the app
+  repo, and no longer adds `docs/workflow-design.md` to its `.gitignore`. A run now syncs only the
+  agents, instructions, skills, prompts, log-analyser scripts and token tracker (plus the
+  project-data files it adds when missing), so guides an app repo edited by hand are left alone.
+
 ## [0.16.1] - 2026-12-29 (develop-halo-ios)
 
 ### Fixed

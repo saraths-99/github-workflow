@@ -52,13 +52,14 @@ In `.github/prompts/` it replaces only this workflow's own prompts, so the app's
 
 This downloads this repo and copies `.github/` (agents, skills, instructions, prompts,
 log-analyser scripts, token tracker), `.mcp.json` if the app repo doesn't already have one,
-`specs/.templates/`, and `docs/workflow-design.md` into the app repo. Reference material only a
-person reads once (`docs/field-sources.md`) stays here and isn't installed. Run it
+and `specs/.templates/` into the app repo. The guides (`README.md`, `.github/workflow-guide.md`,
+`docs/workflow-design.md`) and reference material (`docs/field-sources.md`) stay here: the installer
+never copies or changes them. Run it
 again any time this repo changes, to pick up the update — it always overwrites those files (they're maintained here, not hand-edited per app repo),
 but never overwrites `copilot-instructions.md`, `.mcp.json`, `project-context.md`, `architecture.md`
 if they already exist, since those
-hold the app repo's own project data. It also adds `.logs/`, `.github/`, `.repowise/`, `.vscode/`, `docs/workflow-design.md` and
-`specs/.templates/` to the app repo's `.gitignore`, so the workflow files, the design doc, the task
+hold the app repo's own project data. It also adds `.logs/`, `.github/`, `.repowise/`, `.vscode/` and
+`specs/.templates/` to the app repo's `.gitignore`, so the workflow files, the task
 template, the per-ticket logs, Repowise's index and the VS Code settings stay out of the app's
 commits. A ticket's own `specs/<bug|feature>/<ticket ID>/` folder is not ignored. Files already tracked in the app repo's `.github/` or `.vscode/` stay tracked, and git still
 shows changes to them. A new file there needs `git add -f`.
@@ -86,13 +87,12 @@ extracted folder:
   `qatalyst-ticket-start.prompt.md` — which is a real risk given the renames this workflow went
   through. The exception is `.github/prompts/`: replace only the `qatalyst-*` and `log-analyser`
   prompts there.
-- `specs/.templates/`, `docs/workflow-design.md`, `.github/workflow-guide.md` — same: delete and
-  replace the folder, overwrite the single files directly.
+- `specs/.templates/` — same: delete and replace the folder. The guides aren't part of the install.
 - `.github/copilot-instructions.md`, `.mcp.json`,
   `project-context.md`, `architecture.md` —
   copy these **only if the app repo doesn't already have them**. If it does, leave them alone;
   they hold that app's own settings and data, not this repo's.
-- Add `.logs/`, `.github/`, `.repowise/`, `.vscode/`, `docs/workflow-design.md` and `specs/.templates/` to the app repo's `.gitignore` if they're not already there.
+- Add `.logs/`, `.github/`, `.repowise/`, `.vscode/` and `specs/.templates/` to the app repo's `.gitignore` if they're not already there.
 - The copied agents and prompts run on Claude's models. For GPT, run
   `python3 set-models.py gpt <path to the app repo>` from this repo after copying (it needs Python 3).
 - Copy `.github/token-tracker/vscode-settings.json` to `.vscode/settings.json` only if the app repo
@@ -126,8 +126,8 @@ Then, in the app repo, open it in VS Code with GitHub Copilot (see the
 ## 3. Day-to-day use
 
 Everything a developer needs once the workflow is installed lives in
-[`.github/workflow-guide.md`](.github/workflow-guide.md), which `install.sh` copies into the app
-repo: setting up Repowise and the MCP servers, what differs between VS Code and the
+[`.github/workflow-guide.md`](.github/workflow-guide.md), which `install.sh` does not copy into the app
+repo (keep your own copy there): setting up Repowise and the MCP servers, what differs between VS Code and the
 Copilot CLI, the daily ticket flow, and token usage. This README covers what's in this repo and how
 to install and update it.
 

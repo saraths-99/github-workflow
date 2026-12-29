@@ -512,8 +512,8 @@ versus a convention this workflow invented for itself.
 ├── architecture.md                    same
 ├── workflow.prompt.md                 pre-existing team doc, if any — linked, not written here
 ├── docs/workflows/                    pre-existing team docs, if any
-├── docs/workflow-design.md            this document
-├── .gitignore                         .logs/, .github/, .repowise/, .vscode/, docs/workflow-design.md, specs/.templates/ ignored
+├── docs/workflow-design.md            this document (not installed; the app repo keeps its own copy)
+├── .gitignore                         .logs/, .github/, .repowise/, .vscode/, specs/.templates/ ignored
 ├── specs/
 │   └── .templates/
 │       └── tasks-template.md          scaffold only — see §10.3 for the -template.md convention
