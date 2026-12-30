@@ -18,9 +18,12 @@
 #
 # What it does:
 #   - Downloads this repo (a shallow clone of REPO_URL@BRANCH) into a temp dir.
-#   - Overwrites the *mechanism* files (agents, instructions, skills, prompts,
+#   - Overwrites the *mechanism* files (agents, skills, prompts,
 #     log-analyser scripts, token-tracker) with the latest from this repo -- these
 #     are maintained here, not hand-edited per app repo, so a later re-run is how you pick up a fix.
+#     In .github/prompts only this workflow's own prompts are replaced; the app's others stay.
+#   - Adds an instruction file only if the app repo doesn't have it; existing ones are never changed
+#     or removed.
 #   - Never overwrites the *project data* files if they already exist: copilot-instructions.md
 #     (your settings block, module map, key rules),
 #     project-context.md, architecture.md,
@@ -101,6 +104,13 @@ sync_dir() {
   cp -R "$SRC/$1" "$TARGET/$1"
 }
 
+sync_prompts() {
+  # The app repo may keep prompts of its own here, so replace only this workflow's.
+  mkdir -p "$TARGET/.github/prompts"
+  rm -f "$TARGET/.github/prompts/qatalyst-"*.prompt.md "$TARGET/.github/prompts/log-analyser.prompt.md"
+  cp -R "$SRC/.github/prompts/." "$TARGET/.github/prompts/"
+}
+
 keep_if_present() {
   # Copies $SRC/$1 to $TARGET/$1 only if the target doesn't already have it.
   if [ -e "$TARGET/$1" ]; then
@@ -113,9 +123,8 @@ keep_if_present() {
 
 echo "Syncing workflow mechanism ..."
 sync_dir .github/agents
-sync_dir .github/instructions
 sync_dir .github/skills
-sync_dir .github/prompts
+sync_prompts
 sync_dir .github/log-analyser/scripts
 sync_dir .github/token-tracker
 # The files here carry Claude's models; switch them to GPT's when that was chosen.
@@ -126,9 +135,6 @@ fi
 echo "Model provider: $PROVIDER"
 mkdir -p "$TARGET/specs/.templates"
 cp -R "$SRC/specs/.templates/." "$TARGET/specs/.templates/"
-cp "$SRC/.github/workflow-guide.md" "$TARGET/.github/workflow-guide.md"
-mkdir -p "$TARGET/docs"
-cp "$SRC/docs/workflow-design.md" "$TARGET/docs/workflow-design.md"
 
 # Reference material an older install copied in; it stays in this repo now.
 rm -rf "$TARGET/.github/mcp"
@@ -143,6 +149,9 @@ rm -f "$TARGET/.github/hooks/scripts/guards.py"
 rmdir "$TARGET/.github/hooks/scripts" "$TARGET/.github/hooks" 2>/dev/null || true
 
 echo "Preserving project data (only added if missing) ..."
+for f in "$SRC"/.github/instructions/*.instructions.md; do
+  keep_if_present ".github/instructions/$(basename "$f")"
+done
 keep_if_present .github/copilot-instructions.md
 keep_if_present .mcp.json
 keep_if_present project-context.md
@@ -158,7 +167,7 @@ elif ! grep -q 'github.copilot.chat.otel.dbSpanExporter.enabled' "$TARGET/.vscod
 fi
 
 touch "$TARGET/.gitignore"
-for entry in '.logs/' '.github/' '.repowise/' '.vscode/' 'docs/workflow-design.md' 'specs/.templates/'; do
+for entry in '.logs/' '.github/' '.repowise/' '.vscode/' 'specs/.templates/'; do
   grep -qxF "$entry" "$TARGET/.gitignore" || echo "$entry" >> "$TARGET/.gitignore"
 done
 

@@ -1,13 +1,12 @@
 # Workflow guide
 
-How to use this workflow day to day. It's installed into your app repo by `install.sh`, so it's here
-when you need it: setting up Repowise and the MCP servers, what differs between VS Code, Android
+How to use this workflow day to day. It stays in the workflow repo (`install.sh` doesn't copy it into
+app repos): setting up Repowise and the MCP servers, what differs between VS Code, Android
 Studio and the Copilot CLI, and the daily ticket flow, from starting a ticket to its local commit.
 
 Installing and updating the workflow itself is covered in the
 [workflow repo's README](https://github.com/saraths-99/github-workflow/blob/develop/README.md), and the full design reference is in
-[`docs/workflow-design.md`](../docs/workflow-design.md). Don't edit this file in the app repo: every
-install overwrites it.
+[`docs/workflow-design.md`](../docs/workflow-design.md).
 
 ## Repowise (optional)
 

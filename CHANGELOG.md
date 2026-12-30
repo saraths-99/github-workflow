@@ -10,6 +10,14 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.1] - 2026-12-30 (develop)
+
+### Changed
+- The installer no longer copies `.github/workflow-guide.md` or `docs/workflow-design.md` into app
+  repos, or adds the design doc to their `.gitignore`. Copies already there are left as they are.
+- Instruction files are only added when missing; existing ones are never changed or removed.
+- In `.github/prompts/` only this workflow's prompts are replaced; the app repo's own stay.
+
 ## [0.15.0] - 2026-12-30 (develop)
 
 ### Added
