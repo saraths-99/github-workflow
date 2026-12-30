@@ -10,6 +10,13 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.16.4] - 2026-12-30 (develop-halo-ios)
+
+### Changed
+- No agent or skill writes Jira comments: the agents with Atlassian tools, and the ticket-start,
+  ticket-ship and Jira-intake skills, now say so. `qatalyst-ticket` no longer lists `executeWrite`,
+  which nothing used since the ship step stopped opening pull requests.
+
 ## [0.16.3] - 2026-12-29 (develop-halo-ios)
 
 ### Fixed

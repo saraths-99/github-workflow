@@ -69,7 +69,7 @@ The agents reach Jira, Confluence, Repowise and the build tool through MCP serve
 
 | Server | Used for | Needed? |
 |---|---|---|
-| `atlassian-rovo` | Reading the ticket and its comments, Confluence pages, moving the ticket to In Progress | **Yes** — `/qatalyst-ticket-start` reads the ticket's issue type from Jira, so the flow can't start without it. The workflow doesn't use the Bitbucket tools: it never pushes or opens a PR. |
+| `atlassian-rovo` | Reading the ticket and its comments, Confluence pages, moving the ticket to In Progress. It never writes Jira comments | **Yes** — `/qatalyst-ticket-start` reads the ticket's issue type from Jira, so the flow can't start without it. The workflow doesn't use the Bitbucket tools: it never pushes or opens a PR. |
 | `repowise` | Code map, callers, change risk | Optional — needs Repowise installed and the repos indexed first (see [Repowise](#repowise-optional)), and its entry filled in as described below |
 | `mobilebuildmcp` | Building and running the tests: build errors and test results come back already read out, not as a terminal log | Recommended — macOS only, needs Node 18 or later (see below). Without it the agents fall back to `xcodebuild` in the terminal |
 
