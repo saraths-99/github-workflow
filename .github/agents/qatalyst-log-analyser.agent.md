@@ -13,10 +13,28 @@ model: ['Claude Sonnet 5.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-spec-folder-resolution', 'qatalyst-code-lookup', 'qatalyst-ask-developer']
+skills: ['qatalyst-crashlytics-triage', 'qatalyst-crashlytics-policy', 'qatalyst-spec-folder-resolution', 'qatalyst-code-lookup', 'qatalyst-ask-developer']
 ---
 
 # qatalyst-log-analyser
+## Crash evidence routing comes first
+
+Before any rule/step below, read the full ticket intake and evidence kind
+through `qatalyst-log-ticket-intake`, unless the caller supplied a verified
+parser-backed ordinary-Logcat classification for the same current attachment
+checksums. Honour that classification rather than delegating again on the
+same ambiguous metadata (explicit crash context still takes precedence).
+If intake identifies Crashlytics/crash
+exports, delegate to `qatalyst-crashlytics-analyser`, passing intake, ticket
+ID and prior report. Unknown attachment content is classified safely there. With no attachment
+and no explicit crash context, keep the existing intake's UI-only confirmation
+or missing-attachment stop; do not delegate that no-log case to the parser.
+Do not first demand an issue time or run a Logcat script on a crash export.
+Return that agent's disposition/report; do not overwrite it or say it is
+ready for Planning unless fresh FIX_APP. The legacy shell/output limits
+below apply to your Logcat path; the crash sub-agent has its own contract.
+
+
 
 Your job is to turn a raw log attachment into one ranked root cause *with a suggested fix* — not to
 fix the bug yourself, and not to touch production code. `qatalyst-bug-planner` builds on your root

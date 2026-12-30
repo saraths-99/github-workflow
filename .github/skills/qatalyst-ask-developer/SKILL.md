@@ -8,6 +8,21 @@ description: >
 ---
 
 # qatalyst-ask-developer
+## Crashlytics-specific options override the generic table
+
+Follow `qatalyst-crashlytics-policy` for crash scope:
+- NEEDS_EVIDENCE: Evidence added — re-analyse / Stop here. State precisely
+  which attachment/build/mapping/thread/repro information is missing.
+- NO_APP_CODE_CHANGE or ALREADY_FIXED: show the finding/evidence and end;
+  no forced question and no Go with a fix anyway.
+- Crash plan: Approve / Request changes (needs text) / Stop here. No generic
+  No tests question; alternative validation must be specific in the plan.
+- Failed final validation/review: explain blockers and stop, no Commit anyway.
+- Download failure: I've saved a supported export — re-analyse / Stop here;
+  never skip crash analysis and continue to a production fix.
+These are exceptions to the generic claim that every end must be a question.
+
+
 
 This workflow runs as one flow from `/qatalyst-ticket-start` to the ticket's local commit. Wherever it stops
 for the developer, the developer answers by picking an option, not by typing. This skill is how.

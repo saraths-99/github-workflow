@@ -226,6 +226,10 @@ handing off to another, never by picking it yourself.
    nothing implemented. "Go with a fix anyway" plans the best fix the finding allows, notes the finding
    at the top of `tasks.md`'s Open questions, and repeats it in the commit message. Run
    `/qatalyst-ticket-start <ticket ID>` again later to be asked again.
+   **Crashlytics crash tickets.** Attach the exported stack trace as a `.txt` file first; without one
+   the flow stops. The crash is analysed for one of four results: fix in the app, needs more evidence,
+   no app change needed, or already fixed. Only "fix in the app" goes on to a plan, with tests
+   required, and the final diff needs a fresh independent approval before the commit.
    **Tickets that say "not observed on iOS".** If the ticket says so (for example "iOS Behaviour: Issue
    is not observed in iOS"), the workflow treats it as an Android issue: the same firmware and cloud
    work on iOS, so the log analysis and the plan look for the cause and the fix in the Android app,

@@ -14,6 +14,22 @@ skills: ['qatalyst-jira-ticket-intake', 'qatalyst-ask-developer']
 ---
 
 # qatalyst-log-ticket-intake
+## Classify metadata before pinning time
+
+For step 1 also report `evidence_kind: crashlytics | logcat | unknown` using
+explicit ticket/comments/attachment metadata, plus the reasons and relevant
+event/build links. You remain read-only and never read/download raw files.
+Crashlytics/crash/ANR/native exports do not need a separate Logcat timestamp;
+for that kind skip the timestamp question and the UI-only skip alternative.
+If no attachment and no explicit crash context exists, retain the existing
+UI-only confirmation/missing-attachment question. Report that confirmed
+no-log UI outcome separately; unknown kind must not override it.
+For unknown kind WITH an attachment defer the time question and return unknown to the caller
+for safe parser classification. Run the legacy time questions ONLY for
+ordinary Logcat. Include evidence kind and full attachment metadata in the
+return so both entry points can route without rereading the ticket.
+
+
 
 You read the ticket so `qatalyst-log-analyser` doesn't have to — it starts the log-analysis loop
 only once you've reported back. You never touch logs, scripts, or any file; you report findings in

@@ -11,10 +11,13 @@ model: ['Claude Sonnet 5.5 (copilot)']
 target: github-copilot
 user-invocable: true
 x-github-copilot-invoke-policy: ["user"]
-skills: ['qatalyst-ticket-start', 'qatalyst-ticket-ship', 'qatalyst-commit-message', 'qatalyst-ask-developer', 'qatalyst-progress-checklist']
+skills: ['qatalyst-crashlytics-policy', 'qatalyst-ticket-start', 'qatalyst-ticket-ship', 'qatalyst-commit-message', 'qatalyst-ask-developer', 'qatalyst-progress-checklist']
 ---
 
 # qatalyst-ticket
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 The agent-picker entry point for starting a ticket, as an alternative to typing
 `/qatalyst-ticket-start <ticket ID>`. Use the `qatalyst-ticket-start` skill for the actual flow — this agent exists

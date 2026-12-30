@@ -1,7 +1,7 @@
 ---
 mode: agent
 model: ['Claude Sonnet 5.5 (copilot)']
-description: Start a ticket and carry it through to a local commit — detects bug vs. feature, plans, implements and commits (no push, no PR), with every stop a question to pick an answer for. Usage: /qatalyst-ticket-start <ticket ID>
+description: Start a ticket using evidence-specific triage, planning, validation and a confirmed local commit.
 ---
 
 Run the `qatalyst-ticket-start` skill for the ticket ID given as an argument:
@@ -39,3 +39,7 @@ live in VS Code's chat with the `todo` tool, as a markdown list elsewhere, saved
 
 Every question offers options to pick, per the `qatalyst-ask-developer` skill — never an open-ended
 one. If no ticket ID is given, ask for one first, offering the developer's own open Jira tickets.
+
+For crash exports read `qatalyst-crashlytics-policy`: non-FIX_APP stops before planning, crash tests
+are not a small-fix opt-out, and ship requires final-diff approval. Do not bypass these gates by
+resuming an existing task file.

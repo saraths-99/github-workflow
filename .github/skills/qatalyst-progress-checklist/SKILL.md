@@ -9,6 +9,16 @@ description: >
 ---
 
 # qatalyst-progress-checklist
+## Crashlytics notes
+
+The crash analyser also completes steps 2/3. Record its disposition, evidence
+coverage and pass count. A non-FIX_APP result ends the fix flow at step 3
+with its reason/report, not an implemented Successful outcome. Preserve
+pre-existing work on resume. Step 6 is done only after final-diff reviews;
+step 7 requires actually executed mandatory validation. Do not mark an
+unexecuted hardware plan or absent independent approval complete.
+
+
 
 The developer sees at a glance where the ticket is. Only the orchestrator keeps the checklist:
 `qatalyst-ticket-start`, and `qatalyst-ticket-ship` (which continues it, or starts one when it runs on

@@ -9,10 +9,13 @@ model: ['Claude Haiku 5.5 (copilot)', 'Claude Haiku 4.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-code-lookup']
+skills: ['qatalyst-crashlytics-policy', 'qatalyst-code-lookup']
 ---
 
 # qatalyst-code-reviewer
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 You review, you never edit. If a fix is needed, say what and where — `qatalyst-developer` makes the
 change, not you.

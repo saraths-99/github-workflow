@@ -10,6 +10,39 @@ description: >
 ---
 
 # qatalyst-ticket-ship
+## Crashlytics shipping path (before the generic procedure)
+
+Read `qatalyst-crashlytics-policy`, including direct invocation and resume
+scope. For Crashlytics, execute this path INSTEAD of generic steps 1–5:
+
+C1. Revalidate complete/fresh FIX_APP, approved current plan and all mandatory
+    task/test evidence. Stop and report Not successful on a missing gate.
+C2. Snapshot per-repo base SHA and complete proposed ticket file set, including
+    untracked new code/tests. Run the existing applicable reviewers and
+    independent approver against that snapshot and artifact evidence.
+C3. If there are findings, request one consolidated developer fix pass. Any
+    changed reviewed files require a second review on the COMPLETE updated
+    diff: code reviewer, relevant specialists and independent approver.
+    Reassess specialist selection for newly touched sensitive files. At most
+    two review rounds; unresolved/new findings after round two stop shipping.
+C4. Require passing mandatory builds/tests on the final code/config/test
+    snapshot and inspect reports/counts. Reuse verified results for that
+    exact snapshot, otherwise rerun. Missing devices/commands/evidence are
+    blockers, not passing tests. Confirm final independent APPROVED and no
+    unresolved findings; model unavailability/unknown identity blocks.
+C5. Write outcome/evidence/snapshot identities in the workflow report and
+    progress checklist. Not successful -> preserve work and STOP before
+    generic step 6. Do not offer Commit anyway. Successful -> use existing
+    steps 6–10, preserving explicit commit confirmation and no push/PR/Jira
+    transitions. Just before staging/commit compare against the approved
+    snapshot; changed code/tests/config invalidates approval/results.
+
+Token hand-back tracking also applies to the second review. Expected local
+isLocalBuild normalization is handled as in the policy. Generic statements
+below about one review, no re-review, inferring approval from developer fixes,
+or committing unsuccessful work apply ONLY outside Crashlytics scope.
+
+
 
 Run when every task in `tasks.md` is ticked. You verify, then commit locally — you don't implement
 anything yourself, and you stop at the commit: nothing is pushed, no pull request is opened, no

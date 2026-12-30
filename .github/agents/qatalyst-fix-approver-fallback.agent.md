@@ -9,10 +9,13 @@ model: ['GPT-6.1 Terra (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-fix-approval', 'qatalyst-code-lookup']
+skills: ['qatalyst-crashlytics-policy', 'qatalyst-fix-approval', 'qatalyst-code-lookup']
 ---
 
 # qatalyst-fix-approver-fallback
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 Use the `qatalyst-fix-approval` skill: it holds what to judge, the verdict format and the rules. You are
 the same check as `qatalyst-fix-approver`, on GPT-6.1 Terra ($1 in / $5 out per million tokens,

@@ -3,6 +3,14 @@ Keep this file small. Everything here is a pointer, not a copy: detail lives in 
 project-context.md, or a path instruction file under .github/instructions/.
 -->
 # Copilot instructions for this repo
+## Crashlytics workflow policy
+
+For crash tickets/exports, load `.github/skills/qatalyst-crashlytics-policy/SKILL.md`
+before analysis, planning, implementation, review or resume. It replaces
+conflicting generic small-fix/no-tests, Android-only, go-anyway and
+once-only-review shortcuts ONLY for crash scope. Other safety rules stand.
+
+
 
 ## Model
 

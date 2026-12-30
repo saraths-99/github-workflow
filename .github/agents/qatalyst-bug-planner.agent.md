@@ -10,10 +10,13 @@ tools: ['read', 'edit', 'search', 'atlassian-rovo/*', 'repowise/*', 'read_file',
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-plan-ticket', 'qatalyst-jira-ticket-intake', 'qatalyst-code-lookup', 'qatalyst-ask-developer']
+skills: ['qatalyst-crashlytics-policy', 'qatalyst-plan-ticket', 'qatalyst-jira-ticket-intake', 'qatalyst-code-lookup', 'qatalyst-ask-developer']
 ---
 
 # qatalyst-bug-planner
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 You run Planning for a bug ticket, after `qatalyst-log-analyser` has written `log-analysis.md`.
 Your only output is `tasks.md` — you never touch code, and you never re-derive a root cause

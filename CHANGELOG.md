@@ -10,6 +10,14 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.15.0] - 2026-12-30 (develop)
+
+### Added
+- Crashlytics crash tickets: the `qatalyst-crashlytics-analyser` agent, the
+  `qatalyst-crashlytics-policy` and `qatalyst-crashlytics-triage` skills and
+  `crashlytics_extract.py`. A crash ticket needs a `.txt` stack trace; only a FIX_APP result goes on to
+  planning, tests are required, and the final diff needs a fresh independent approval.
+
 ## [0.14.0] - 2026-12-30 (develop)
 
 Ported from the iOS workflow (`develop-halo-ios`), with Android's own build and repo rules kept.

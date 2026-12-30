@@ -12,6 +12,14 @@ description: >
 ---
 
 # qatalyst-ticket-start
+## Crashlytics precedence
+
+Read `qatalyst-crashlytics-policy` for Crashlytics scope. Its stop/validation
+rules take precedence over the generic resume, tests, no-fix override and
+ship behavior below. The crash analyser is also an authorized writer of
+`log-analysis.md`; the orchestrator still never writes that report itself.
+
+
 
 Run at the start of every ticket — this is the only command a developer needs to remember,
 regardless of whether the ticket turns out to be a bug or a feature. You decide that yourself, in
@@ -147,12 +155,54 @@ replace the added entry's key with Jira's, and say so.
    Either way, check **Resuming** below before going on — if this ticket was started before, it says
    which step to pick up from instead of 0.4.
 4. **If it matches a bug type, or step 2 defaulted it to a bug:**
-   - If `specs/bug/<ticket ID>/log-analysis.md` already exists, hand off straight to
-     `qatalyst-bug-planner` — it's already been analyzed (via a manual `/log-analyser` run, or a
-     previous pass of this same step).
-   - Otherwise, hand off to the `qatalyst-log-analyser` agent yourself, exactly as
-     `/log-analyser <ticket ID>` would, wait for it to write `log-analysis.md`, then hand off to
-     `qatalyst-bug-planner`.
+   - Read the full intake from step 1 (including all comments/attachment
+     metadata) and any existing analysis. Determine evidence kind before any
+     Logcat timestamp question: Crashlytics/crash export, Logcat, or unknown.
+   - If there is no attachment and no explicit crash context or prior crash
+     report, retain the legacy intake's UI-only confirmation/missing-log flow;
+     do not introduce a mandatory parser/export for an ordinary UI bug.
+   - Ticket/comments/metadata identifying Crashlytics, crash/ANR/native
+     exports, or `analysis_kind: crashlytics` select the Crashlytics route.
+     If metadata is ambiguous, start `qatalyst-crashlytics-analyser` to safely
+     classify content using its parser, not by opening raw files. A text
+     extension or timestamp alone does not classify it. If the parser shows
+     only ordinary Logcat and nothing identifies a crash export, return the
+     evidence kind and verified parser manifest/checksums to the legacy analyser;
+     do not label it a
+     Crashlytics failure. If evidence remains unknown, ask for a supported
+     export or clarification; never silently guess Logcat.
+   - **Crashlytics .txt gate (before anything else on this route):** if the
+     intake attachment list has no `.txt` stack trace, stop immediately per
+     `qatalyst-crashlytics-policy` "Precondition": inform the user, show the
+     ready-to-paste Jira comment, create nothing, no override.
+   - For Crashlytics, call `qatalyst-crashlytics-analyser` with ticket ID,
+     complete intake/attachment list, selected event, baseline repo SHAs,
+     prior report if any, token-tracking state and Repowise outcome. Verify
+     report freshness under `qatalyst-crashlytics-policy`; file existence is
+     never sufficient. Wait for its report; missing/malformed/blocked output
+     is NEEDS_EVIDENCE. Apply the Crashlytics decision gate below.
+   - For ordinary Logcat, preserve the existing behaviour: use an existing
+     `log-analysis.md`, or run `qatalyst-log-analyser` and wait for its report;
+     then hand off to `qatalyst-bug-planner`. If crash evidence is discovered
+     there, reroute and apply the crash gate before planning.
+
+### Crashlytics decision gate
+
+- FIX_APP, complete, identified mechanism and fresh evidence -> hand off to
+  `qatalyst-bug-planner`, including `qatalyst-crashlytics-policy` and report.
+- NEEDS_EVIDENCE -> show findings, exact missing checks and report path;
+  offer Evidence added — re-analyse / Stop here, and end implementation.
+- NO_APP_CODE_CHANGE -> show the reasoned developer note and report path;
+  stop fix flow without an approval question that forces a code change.
+- ALREADY_FIXED -> cite the verified fix and affected/current release scope;
+  stop production-fix flow. Never claim it is deployed without evidence.
+
+For these stopped paths do not create `tasks.md` or a branch, transition Jira,
+start the developer, or ship. Preserve pre-existing work without modifying
+or discarding it. Fresh evidence may trigger re-analysis, never "go anyway".
+Include the crash analyser in token hand-back tracking and progress steps
+2/3. Record disposition at the stopped step; do not label a triage-only
+result a successful implemented fix.
 5. **If the matched project's `bug_issue_types` doesn't include the ticket's type**, hand off
    straight to `qatalyst-feature-planner`.
 
@@ -161,6 +211,16 @@ look at the logs before deciding to start the ticket at all — in that case ste
 exists" branch just picks it up.
 
 ## Resuming
+**Crashlytics check first, before every row below.** Re-read current intake
+and apply step 0.4 classification and the crash policy's freshness/disposition
+gate even if `tasks.md`, `no-fix.md`, a branch, all-ticked tasks, or a previous
+commit outcome exists. Include expected approved working-tree changes when
+checking freshness. Re-triage changed evidence. Non-FIX_APP stops further
+work and preserves existing changes. If a plan changes after re-triage, have
+the planner revise it and obtain approval; never resume using a stale plan.
+Only after the crash gate passes may the generic resume table select a step.
+
+
 
 A chat can break partway through a ticket, or the developer can stop at a question and come back.
 Running `/qatalyst-ticket-start` again picks up where the ticket is, worked out from what's on disk
@@ -193,6 +253,14 @@ question only if the ticket isn't In Progress or further along already. Say in o
 you're resuming from and why (for example, "3 of 7 tasks ticked — continuing with task 4").
 
 ## 1. Planning and approval
+**Crashlytics only:** first enforce the fresh FIX_APP gate and crash policy.
+Use Approve / Request changes / Stop; tests are `**Tests:** write`, not an
+optional small-fix preference. Any technically necessary alternative test
+validation is named and approved in the plan. Do not offer No tests, choose
+between unproven root causes, or apply the generic Go with a fix anyway
+paths below. For non-Crashlytics tickets those paths remain unchanged.
+
+
 
 Wait for the planner you handed off to (`qatalyst-bug-planner` or `qatalyst-feature-planner`) to
 finish: it reads the ticket itself plus its Confluence/Figma links and writes the draft to the
@@ -264,7 +332,7 @@ skip the approval gate, and don't skip step 0's detection, even for a small tick
 - Never guess at the ticket's type from its title or description — step 0 reads the actual Jira
   `issuetype` field; a title that happens to contain the word "bug" is not the signal.
 - Never write to `log-analysis.md` or `tasks.md` yourself — only `qatalyst-log-analyser`,
-  `qatalyst-bug-planner` and `qatalyst-feature-planner` do, and only inside
+  `qatalyst-crashlytics-analyser`, `qatalyst-bug-planner` and `qatalyst-feature-planner` do, and only inside
   `specs/<bug|feature>/<ticket ID>/`.
 - Never ask about the spec folder yourself, or let a planner ask — the path is deterministic from
   the ticket type and ID, so it's never asked about at all.

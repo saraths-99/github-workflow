@@ -11,15 +11,28 @@ model: ['Claude Haiku 5.5 (copilot)', 'Claude Haiku 4.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
+skills: ['qatalyst-crashlytics-policy']
 ---
 
 # qatalyst-test-writer
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 You don't write tests yourself — you route, the same way regardless of where the task came from:
 `qatalyst-developer`, for a task inside a ticket's `tasks.md`, or the `qatalyst-write-tests` skill, for a
 standalone test-only task outside any ticket. Decide which of the categories below apply, hand off
 to each matching sub-agent, and don't report the task done until every one of them has reported
 back. You don't pick which task is next; that's whoever handed you the task's call.
+
+## Crash regression handoff
+
+For Crashlytics tasks, pass the analysis, approved plan, baseline revision,
+real failure scenario and `qatalyst-crashlytics-policy` to every selected
+writer. Require that writer to read the policy and report tests executed,
+assertions, fail-without/pass-with evidence or its approved technical
+limitation, and relevant normal/boundary coverage. Do not equate mocked
+behavior, compilation, zero tests or a manual plan with regression proof.
 
 ## Routing table
 

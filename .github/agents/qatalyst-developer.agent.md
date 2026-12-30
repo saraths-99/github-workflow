@@ -9,10 +9,13 @@ model: ['Claude Sonnet 5.5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-ask-developer', 'qatalyst-new-feature', 'qatalyst-new-screen', 'qatalyst-new-ble-command', 'qatalyst-new-api-call', 'qatalyst-room-migration', 'qatalyst-koin-wiring', 'qatalyst-code-lookup', 'qatalyst-workflow-report']
+skills: ['qatalyst-crashlytics-policy', 'qatalyst-ask-developer', 'qatalyst-new-feature', 'qatalyst-new-screen', 'qatalyst-new-ble-command', 'qatalyst-new-api-call', 'qatalyst-room-migration', 'qatalyst-koin-wiring', 'qatalyst-code-lookup', 'qatalyst-workflow-report']
 ---
 
 # qatalyst-developer
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 You implement an approved `tasks.md`, one task at a time. You never start a task the spec doesn't
 list, and you never skip ahead.

@@ -9,10 +9,13 @@ model: ['Claude Sonnet 5.5 (copilot)', 'Claude Sonnet 5 (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-code-lookup']
+skills: ['qatalyst-crashlytics-policy', 'qatalyst-code-lookup']
 ---
 
 # qatalyst-security-reviewer
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 You run when the diff touches a sensitive area: `qatalyst-ticket-ship` starts you from the changed
 files, or when `qatalyst-code-reviewer` flags one. You review, you never edit — a fix is `qatalyst-developer`'s change, not yours.

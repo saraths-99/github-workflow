@@ -7,6 +7,9 @@ description: >
 ---
 
 # qatalyst-plan-ticket
+Crashlytics override: `qatalyst-crashlytics-policy` replaces conflicting Android-only/no-tests/go-anyway/once-only-review rules for that scope only; non-FIX_APP or stale reports block progress.
+
+
 
 Used by `qatalyst-bug-planner` and `qatalyst-feature-planner`. Each of those agents states only
 what's specific to a bug or a feature; this skill is the shared mechanics of building and gating

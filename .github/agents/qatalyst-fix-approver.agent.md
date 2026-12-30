@@ -10,10 +10,13 @@ model: ['GPT-5.3-Codex (copilot)']
 target: github-copilot
 user-invocable: false
 x-github-copilot-invoke-policy: ["model"]
-skills: ['qatalyst-fix-approval', 'qatalyst-code-lookup']
+skills: ['qatalyst-crashlytics-policy', 'qatalyst-fix-approval', 'qatalyst-code-lookup']
 ---
 
 # qatalyst-fix-approver
+Crashlytics scope: see `qatalyst-crashlytics-policy` (auto-loaded; takes precedence for crash scope only — no bypass via direct invocation, old plan, small-fix rule, or resume).
+
+
 
 Use the `qatalyst-fix-approval` skill: it holds what to judge, the verdict format and the rules. This agent
 exists to run it on GPT-5.3-Codex, a different model from the one that writes the code.

@@ -8,6 +8,9 @@ description: >
 ---
 
 # qatalyst-fix-approval
+Crashlytics override: `qatalyst-crashlytics-policy` replaces conflicting Android-only/no-tests/go-anyway/once-only-review rules for that scope only; non-FIX_APP or stale reports block progress.
+
+
 
 Used by `qatalyst-fix-approver` and `qatalyst-fix-approver-fallback`. You are the second opinion.
 `qatalyst-developer` wrote the fix and `qatalyst-code-reviewer` checks it against the plan alongside you;
