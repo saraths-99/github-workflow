@@ -440,7 +440,7 @@ Atlassian is reached at `https://mcp.atlassian.com/v2/mcp` (the `/v1/sse` endpoi
 
 - **Developer approves every gate** — each spec file, every task, and the commit step all
   wait for an explicit yes. Nothing is pushed and no PR is opened by the workflow.
-- **Spec before code** — no ticket branch exists until `tasks.md` is approved; `qatalyst-developer`
+- **Spec before code** — no code is written until `tasks.md` is approved, and no ticket branch exists until commit time; `qatalyst-developer`
   can't start a task the spec doesn't list.
 - **Context docs are read, not guessed** — `project-context.md`/`architecture.md` are drafted once
   from the real code, cited line-by-line, never regenerated once written.

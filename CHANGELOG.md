@@ -10,6 +10,23 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.14.0] - 2026-12-30 (develop)
+
+Ported from the iOS workflow (`develop-halo-ios`), with Android's own build and repo rules kept.
+
+### Changed
+- Intake treats any `.txt`, `.log` or `.zip` attachment as a candidate log, and asks about a missing
+  log only when a list it really read has none.
+- Commit message bodies are at most 8 lines: a one-sentence why, up to three bullets, one tests line
+  and one line per open item.
+- No agent or skill writes Jira comments. `qatalyst-ticket` no longer lists `executeWrite`.
+- No ticket branch is created after plan approval. At commit time, each repo with changes, and only
+  those, is asked about: create the ticket branch from its current branch, or commit on the current
+  branch. The `base_branch` question is gone.
+
+### Removed
+- `.github/instructions/build.instructions.md`, an iOS build file added here by mistake in 0.13.1.
+
 ## [0.13.1] - 2026-12-29
 
 ### Fixed

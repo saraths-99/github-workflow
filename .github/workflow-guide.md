@@ -71,7 +71,7 @@ The agents reach Jira, Confluence and Repowise through MCP servers. The app repo
 
 | Server | Used for | Needed? |
 |---|---|---|
-| `atlassian-rovo` | Reading the ticket and its comments, Confluence pages, moving the ticket to In Progress | **Yes** — `/qatalyst-ticket-start` reads the ticket's issue type from Jira, so the flow can't start without it. The workflow doesn't use the Bitbucket tools: it never pushes or opens a PR. |
+| `atlassian-rovo` | Reading the ticket and its comments, Confluence pages, moving the ticket to In Progress. It never writes Jira comments | **Yes** — `/qatalyst-ticket-start` reads the ticket's issue type from Jira, so the flow can't start without it. The workflow doesn't use the Bitbucket tools: it never pushes or opens a PR. |
 | `repowise` | Code map, callers, change risk | Optional — needs Repowise installed and the repos indexed first (see [Repowise](#repowise-optional)), and its entry filled in as described below |
 
 Keep the server names as they are: the agents find the tools by them (`atlassian-rovo/*`,
@@ -239,8 +239,10 @@ handing off to another, never by picking it yourself.
    sent, expected against actual, the specific question for them, what the app does meanwhile and what
    is still unknown. It is copied into `no-fix.md` when you choose not to produce a fix, and into the
    workflow report. The workflow never sends it; you paste it to the right team.
-3. Creates the ticket branch (`bug/<ticket ID>-<slug>` for a bug, `feature/<ticket ID>-<slug>` for a feature) from the branch you pick (it asks), then asks before moving the ticket to In
-   Progress. A bug never reuses an old `feature/` branch; it gets its own `bug/` branch.
+3. Creates no branch yet, and asks before moving the ticket to In Progress. The work is done on the
+   branches your repos are already on. At commit time it asks, for each repo with changes (only
+   those), whether to create the ticket branch (`bug/<ticket ID>-<slug>` or
+   `feature/<ticket ID>-<slug>`) from its current branch or commit on the current branch.
 4. Runs `qatalyst-developer` through every task, then goes straight on to the commit steps below in
    the same chat, without asking first.
    If a task stops moving (the same failure three times, or a build or test command silent for 10
@@ -269,7 +271,7 @@ CLI it is printed as a markdown checklist each time a step ends. It is also save
 
 **Picking up where it stopped.** If the chat breaks, or you stop at a question, run
 `/qatalyst-ticket-start <ticket ID>` again (in a new chat is fine). It works out where the ticket
-is from `tasks.md` and the ticket branch: an unapproved draft goes back to the approval question,
+is from `tasks.md`, its ticks and any saved progress: an unapproved draft goes back to the approval question,
 a half-done ticket continues from the first unticked task, and a finished one goes to the commit
 steps. Nothing is re-planned. If the last chat broke in the middle of a task (or of committing),
 it tells you so — which task, when it started, how many files are changed — and asks whether to
@@ -356,8 +358,9 @@ yourself. It is built to be quick: everything runs once and it asks you one ques
    `report --open` when you want it.
 
 **Commit message.** The title is `<ticket ID> - <what the change does>` (72 characters or fewer, always
-starting with the ticket ID). The body gives the reason (the root cause for a
-bug), the changes grouped by task, and a line on tests. It is built only from the diff, `tasks.md`
+starting with the ticket ID). The body is short (8 lines at most): one sentence on
+the reason (the root cause for a bug), up to three bullets for the changes grouped by task, and a line on
+tests. It is built only from the diff, `tasks.md`
 and `log-analysis.md`, and never holds a log excerpt, a secret or an AI sign-off line. It is saved
 to `.logs/<ticket ID>/commit-message.md` (git-ignored). If you cancel at the commit question, the
 message stays there for you to copy for your own commit, and `/qatalyst-ticket-ship` reuses it as long
