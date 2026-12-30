@@ -31,7 +31,7 @@ the developer can ask for it.
    analysis took, a line per pass, and how it ended. Don't recount or reinterpret it. For a feature
    ticket write "Not a bug ticket: no log analysis". If the section isn't there (an analysis from
    before this was recorded), write "not recorded".
-2. **What changed.** In every repo touched, list the files the ticket changed against `base_branch`,
+2. **What changed.** In every repo touched, list the files the ticket changed against `HEAD`,
    uncommitted work included (`git diff` and `git status`), and the classes, functions and public
    signatures changed in each production file.
 3. **Who depends on it.** For each changed production symbol, find its callers and importers in
@@ -75,7 +75,7 @@ the developer can ask for it.
 
    ```
    # Workflow report — <ticket ID>
-   Generated <UTC time>, against <base_branch>, uncommitted changes included.
+   Generated <UTC time>, against HEAD, uncommitted changes included.
 
    ## Summary
    Log analysis, worded as "Log analysis: cause found in N pass(es) (up to 5 allowed)" (or "two

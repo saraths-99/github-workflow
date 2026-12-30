@@ -16,8 +16,7 @@ save the message; you ask no question of your own, and you never run `git commit
 ## What you read
 
 - The ticket ID, its type (bug or feature) and its Jira summary.
-- For each repo touched: `git diff` against the ticket branch's base (in a repo not on the ticket branch yet,
-  against its `HEAD`), and `git status` for new
+- For each repo touched: `git diff` against `HEAD`, and `git status` for new
   files. Describe only what the diff shows. Ignore a `Podfile` or
   `Podfile.lock` change that only comes from the local setup (`USE_LOCAL = true`): leave it out of the
   message and out of the `Files:` list.

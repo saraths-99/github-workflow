@@ -21,7 +21,7 @@ The agent-picker entry point for starting a ticket, as an alternative to typing
 only to let a developer start a ticket by selecting an agent instead of remembering a slash command;
 it has no procedure of its own beyond asking for what `qatalyst-ticket-start` needs. It needs
 `execute` for the steps `qatalyst-ticket-start` runs itself: the token-tracking mark and the token
-step after each sub-agent, creating the ticket branch, and committing at the end. It has the `todo`
+step after each sub-agent, creating the ticket branch and committing at the end. It has the `todo`
 tool for the progress checklist (`qatalyst-progress-checklist`), which VS Code shows live in the chat.
 
 ## Hard scope rules

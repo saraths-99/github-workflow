@@ -224,10 +224,10 @@ handing off to another, never by picking it yourself.
    sent, expected against actual, the specific question for them, what the app does meanwhile and what
    is still unknown. It is copied into `no-fix.md` when you choose not to produce a fix, and into the
    workflow report. The workflow never sends it; you paste it to the right team.
-3. Creates the ticket branch (`bug/<ticket ID>-<slug>` for a bug, `feature/<ticket ID>-<slug>` for a feature) from the branch you pick (it asks), then asks before moving the ticket to In
-   Progress. A bug never reuses an old `feature/` branch; it gets its own `bug/` branch.
-   This is the app repo only: a sibling repo (an SDK, `ios_core`, …) that the ticket changes gets the same branch
-   name at commit time, created from whatever branch it is on, with its changes kept.
+3. Creates no branch yet, and asks before moving the ticket to In Progress. The work is done on the
+   branches your repos are already on. At commit time it asks, for each repo with changes (only
+   those), whether to create the ticket branch (`bug/<ticket ID>-<slug>` or
+   `feature/<ticket ID>-<slug>`) from its current branch or commit on the current branch.
 4. Runs `qatalyst-developer` through every task, then goes straight on to the commit steps below in
    the same chat, without asking first.
    If a task stops moving (the same failure three times, or a build or test command silent for 10
@@ -256,7 +256,7 @@ CLI it is printed as a markdown checklist each time a step ends. It is also save
 
 **Picking up where it stopped.** If the chat breaks, or you stop at a question, run
 `/qatalyst-ticket-start <ticket ID>` again (in a new chat is fine). It works out where the ticket
-is from `tasks.md` and the ticket branch: an unapproved draft goes back to the approval question,
+is from `tasks.md`, its ticks and any saved progress: an unapproved draft goes back to the approval question,
 a half-done ticket continues from the first unticked task, and a finished one goes to the commit
 steps. Nothing is re-planned. If the last chat broke in the middle of a task (or of committing),
 it tells you so — which task, when it started, how many files are changed — and asks whether to

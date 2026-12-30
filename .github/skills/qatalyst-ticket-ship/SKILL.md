@@ -106,8 +106,20 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    successful, the message says what's open (see that skill).
 7. **Ask the developer once**, showing: the outcome line and its reasons, each repo's commit title
    and message in full, the files that will be committed in each, and the full path of
-   `.logs/<ticket ID>/workflow-report.md`. For each repo with changes that isn't on the ticket branch
-   yet (see step 8), also name the branch that will be created and the branch it is created from. Ask with options, per `qatalyst-ask-developer`:
+   `.logs/<ticket ID>/workflow-report.md`. In the same call, ask one branch question for each repo with
+   changes that isn't already on the ticket branch (none for a repo with no changes, the app repo
+   included), naming the repo and the branch it is on now:
+   - **Create `<ticket branch>` from `<current branch>`** (first, recommended). If that repo already has
+     the ticket branch, word it **Switch to `<ticket branch>`** instead.
+   - **Commit on `<current branch>`**. Leave this out when the current branch is a bug's old
+     `feature/<ticket ID>-*` branch, which is never committed to.
+
+   The ticket branch is `bug/<ticket ID>-<slug>` for a bug, `feature/<ticket ID>-<slug>` for a feature
+   (the same word as the spec folder). Keep the slug short: lowercase kebab-case from the ticket
+   summary, at most 3 words and 25 characters, dropping filler words (the, a, to, when, on, fix,
+   issue), cut at a word boundary (`HALOM-123 Lock keeps retrying when the app is backgrounded`
+   becomes `bug/HALOM-123-lock-retry-background`). If any repo already has a ticket branch for this
+   ticket, reuse that name. Then ask about the commit itself, with options, per `qatalyst-ask-developer`:
    - **Commit** (worded **Commit anyway** when the outcome is Not successful).
    - **Change the message** (needs text): apply what they typed, as `qatalyst-commit-message` says,
      show the new message and ask this same question again.
@@ -118,26 +130,21 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
    `Podfile`, which also rewrites `Podfile.lock`; a commit must never carry that. Don't edit or restore
    either file: leave them unstaged.
 
-   **Put every repo with changes on the ticket branch first.** `qatalyst-ticket-start` creates the
-   ticket branch only in the app repo, so a sibling repo (an SDK, `ios_core`, …) the ticket touched is
-   usually still on whatever branch it was on. For each repo with changes to commit (check with
-   `git status`; leave a repo with none alone), in this order:
-   - Already on the ticket branch (`bug/<ticket ID>-<slug>` or `feature/<ticket ID>-<slug>`, as
-     `qatalyst-ticket-start` named it): nothing to do.
-   - The ticket branch exists in that repo but it is on another branch: `git switch <ticket branch>`.
-     If that fails (the changes conflict with it), stop and say which repo.
-   - No ticket branch there: create it from the branch the repo is on now with
-     `git switch -c <ticket branch>`. This keeps the uncommitted changes and doesn't ask which branch
-     to start from. A bug's old `feature/<ticket ID>-*` branch is not the ticket branch: never switch
-     to it, even when it exists.
-   Say in one line per repo which branch was created from which, or switched to. Never create,
-   switch or reset a branch in a repo with no changes, never stash, and never use `--force` or
+   **Put each repo with changes on the branch chosen in step 7 first** (check with `git status`; leave
+   a repo with none alone):
+   - Already on the ticket branch, or "Commit on `<current branch>`": nothing to do.
+   - "Switch to `<ticket branch>`": `git switch <ticket branch>`. If that fails (the changes conflict
+     with it), stop and say which repo.
+   - "Create `<ticket branch>`": `git switch -c <ticket branch>`, which keeps the uncommitted changes.
+   Say in one line per repo which branch was created from which, switched to, or committed on. Never
+   create, switch or reset a branch in a repo with no changes, never stash, and never use `--force` or
    `--discard-changes`. If a repo is in a detached HEAD, mid-merge or mid-rebase, stop and say so.
 
-   Then commit in each repo, on the ticket branch, SDK repos before the app. For each repo:
+   Then commit in each repo, SDK repos before the app. For each repo:
    - Stage exactly the files in that repo's `Files:` line in `.logs/<ticket ID>/commit-message.md`,
-     plus `specs/<bug|feature>/<ticket ID>/` in whichever repo owns the spec folder (see
-     `project-context.md`'s repository table; never duplicated across repos). Never `git add -A` or
+     plus, in the app repo, `specs/<bug|feature>/<ticket ID>/`. When the app repo has no other change,
+     don't ask about its branch or commit there for the spec folder alone: leave it uncommitted, never copy
+     it to another repo, and say so in step 11. Never `git add -A` or
      `git commit -a`, and never stage `.logs/` or a file that isn't in the diff.
    - Before committing, run `git diff --cached` and check it holds only this ticket's changes: no
      `USE_LOCAL = true`, and no local signing or team setting in `project.pbxproj`. If a file mixes the
@@ -167,8 +174,8 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
     `specs/`, which is committed. If a delete fails, say so in one line and carry on.
 11. Say what was done and what wasn't: the outcome line again, the commit's short hash and title in
     each repo, that **nothing was pushed, no pull request was opened and the ticket wasn't moved**,
-    the branch name in each repo for the developer to push and open the pull request themselves (say
-    which repos got a new branch from this step, and what each was created from), and
+    the branch each repo was committed on, for the developer to push and open the pull request
+    themselves (say which repos got a new branch from this step, and what each was created from), and
     that `Podfile` and `Podfile.lock` were left out of the commit if they have local changes. Say that
     the working files in `.logs/<ticket ID>/` were deleted and `workflow-report.md` kept, or why nothing was. When an
     SDK repo was committed, say that the app picks it up from a non-local build only after the SDK
@@ -176,8 +183,8 @@ checklist first, as that skill's "Resuming" says. It never asks anything or hold
 
 ## Rules
 
-- Ask the developer one question in this skill: step 7's. One answer covers every repo, not one ask
-  per repo. (A build or test that goes quiet, below, is the only other reason to stop and ask.)
+- Ask the developer once in this skill: step 7's call, holding the commit question and the branch
+  questions. (A build or test that goes quiet, below, is the only other reason to stop and ask.)
 - Never run a reviewer or the approver more than once per ship run, and never loop review and fix.
 - Never commit with a message the developer hasn't approved by picking "Commit" or "Commit anyway".
 - Never say the outcome is Successful when one of step 5's conditions doesn't hold.

@@ -68,7 +68,7 @@ there was no log.
 
 ## Handoff
 
-Once `qatalyst-plan-ticket`'s gate clears, a `bug/` branch is created and the ticket moves to In Progress.
+Once `qatalyst-plan-ticket`'s gate clears, the ticket moves to In Progress.
 
 ## Jira is comment-free
 

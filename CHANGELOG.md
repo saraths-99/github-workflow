@@ -10,6 +10,14 @@ reads `VERSION` and the synced commit SHA and writes both into a sync-record fil
 the app repo, so this is the only place to check what an app repo is actually running and what
 changed since its last sync.
 
+## [0.16.5] - 2026-12-30 (develop-halo-ios)
+
+### Changed
+- No ticket branch is created after plan approval. At commit time, each repo with changes, and only
+  those, is asked about: create the ticket branch from its current branch, or commit on the current
+  branch. The `base_branch` question is gone, and an app repo with no code change is left alone, its
+  `specs/` folder uncommitted.
+
 ## [0.16.4] - 2026-12-30 (develop-halo-ios)
 
 ### Changed

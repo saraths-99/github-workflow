@@ -19,18 +19,17 @@ Run the `qatalyst-ticket-start` skill for the ticket ID given as an argument:
    reads the ticket, its Confluence/Figma links and the matching workflow doc, writes to the
    deterministic `specs/<bug|feature>/<ticket ID>/tasks.md` path (same path `qatalyst-log-analyser`
    already used, for a bug). Ask for approval: approve, request changes, or stop.
-3. Create the ticket branch once `tasks.md` is approved — `bug/<ticket ID>-<slug>` for a bug,
-   `feature/<ticket ID>-<slug>` for a feature — after asking which branch to create it from.
+3. Create no branch yet: the work is done on the branches the repos are already on.
 4. Ask whether to move the ticket to In Progress.
 5. Hand off to `qatalyst-developer` to work every task; if the plan stops fitting, get it updated
    and re-approved.
 6. Once every task is ticked, run the `qatalyst-ticket-ship` skill straight away, without asking
    first: one review pass, the workflow outcome (successful or not), then one question before the
-   commit. If the developer agent reports it is stuck, tell the developer and ask what to do instead
+   commit, which also asks about the branch of each repo that has changes. If the developer agent reports it is stuck, tell the developer and ask what to do instead
    of waiting.
 
 If the ticket was started before, resume instead of starting over: an existing draft goes straight
-to the approval question, a ticket branch or ticked tasks go straight to implementation from the
+to the approval question, a started or ticked task goes straight to implementation from the
 first unticked task, and all tasks ticked goes straight to the ship step (see the skill's
 "Resuming" section).
 
